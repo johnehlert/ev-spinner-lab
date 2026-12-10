@@ -1,0 +1,1804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Expected Value Spinner Lab — Student Edition</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+    }
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .wheel-rotor {
+      transform-origin: 200px 200px;
+      will-change: transform;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.94); opacity: 0; }
+      70% { transform: scale(1.02); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP STUDENT HEADER & SOUND CONTROL -->
+  <header class="bg-white border-b-2 border-slate-200 shadow-sm sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center font-black text-xl shadow-sm">
+          EV
+        </div>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-black tracking-tight text-slate-900 leading-tight">
+            Expected Value Spinner Lab
+          </h1>
+          <p class="text-xs sm:text-sm font-semibold text-slate-500">
+            Step 1: Spin &amp; Collect Data &nbsp;·&nbsp; Step 2: Calculate Theoretical EV &amp; Compare
+          </p>
+        </div>
+      </div>
+
+      <!-- Sound Toggle -->
+      <div class="flex items-center gap-3">
+        <button id="soundToggleBtn" type="button"
+          class="flex items-center gap-2 px-3.5 py-2 rounded-xl border-2 border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-sm transition cursor-pointer"
+          title="Toggle Spinner Sound Effects">
+          <span id="soundIcon" class="text-base">🔊</span>
+          <span id="soundText">Sound On</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- GAME NAVIGATION TABS -->
+    <nav class="bg-slate-100 border-t border-slate-200">
+      <div id="gameTabs" class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex items-center gap-2 overflow-x-auto">
+        <!-- Tabs populated by JS -->
+      </div>
+    </nav>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+    
+    <!-- SINGLE GAME VIEW -->
+    <div id="singleGameView" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      
+      <!-- LEFT COLUMN: SPINNER WHEEL & ACTION BUTTONS (5 cols) -->
+      <section class="lg:col-span-5 bg-white rounded-2xl border-2 border-slate-200 shadow-sm p-5 sm:p-6 flex flex-col items-center">
+        <div class="w-full flex items-center justify-between gap-2 mb-2">
+          <span class="text-xs font-black uppercase tracking-wider text-teal-700">Step 1 · Experimental Trials</span>
+          <span id="singleCostBadge" class="mono px-3.5 py-1 rounded-xl bg-amber-100 border border-amber-300 text-amber-950 font-extrabold text-base whitespace-nowrap">
+            Cost: $2.00
+          </span>
+        </div>
+
+        <h2 id="singleTitle" class="w-full text-2xl sm:text-3xl font-black text-slate-900 mb-1">
+          $2 Hook Spinner
+        </h2>
+        <p id="singleSubtitle" class="w-full text-sm sm:text-base font-medium text-slate-600 mb-4">
+          Spin the wheel to test whether the average payout beats the entry cost!
+        </p>
+
+        <!-- SVG Spinner Container with Top Fixed Pointer -->
+        <div class="relative w-full max-w-[350px] aspect-square flex items-center justify-center my-1 select-none">
+          <div class="absolute -top-2 left-1/2 -translate-x-1/2 z-20 drop-shadow-md pointer-events-none">
+            <svg width="44" height="44" viewBox="0 0 44 44">
+              <polygon points="22,40 6,8 38,8" fill="#0F172A" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round" />
+            </svg>
+          </div>
+          <svg id="singleWheelSvg" viewBox="0 0 400 400" class="w-full h-full drop-shadow-md"></svg>
+        </div>
+
+        <!-- Last Spin Result Callout Banner -->
+        <div id="singleResultBanner" class="w-full mt-4 rounded-xl border-2 border-slate-200 bg-slate-50 px-4 py-3 text-center min-h-[68px] flex flex-col justify-center">
+          <span class="text-sm sm:text-base font-bold text-slate-500">
+            Click <strong class="text-slate-800">Spin 1x</strong> or <strong class="text-slate-800">Spin 10x</strong> to gather data!
+          </span>
+        </div>
+
+        <!-- Spin Action Controls -->
+        <div class="w-full grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-4">
+          <button id="spin1Btn" type="button"
+            class="col-span-2 sm:col-span-1 py-3 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-[0.98] text-white font-extrabold text-base sm:text-lg shadow-sm transition cursor-pointer">
+            Spin 1x
+          </button>
+          <button id="spin10Btn" type="button"
+            class="py-3 px-3 rounded-xl bg-slate-800 hover:bg-slate-900 active:scale-[0.98] text-white font-bold text-base transition cursor-pointer">
+            Spin 10x
+          </button>
+          <button id="spin100Btn" type="button"
+            class="py-3 px-3 rounded-xl bg-slate-800 hover:bg-slate-900 active:scale-[0.98] text-white font-bold text-base transition cursor-pointer">
+            Spin 100x
+          </button>
+          <button id="resetBtn" type="button"
+            class="py-3 px-3 rounded-xl border-2 border-slate-300 bg-white hover:bg-slate-100 active:scale-[0.98] text-slate-700 font-bold text-base transition cursor-pointer">
+            Reset
+          </button>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: LIVE SCOREBOARD, CONVERGENCE GRAPH & STUDENT MATH SOLVER (7 cols) -->
+      <section class="lg:col-span-7 flex flex-col gap-5">
+        
+        <!-- LIVE SCOREBOARD (5 High-Contrast Metric Cards) -->
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          <div class="bg-white rounded-2xl border-2 border-slate-200 p-3.5 shadow-sm">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Total Spins</div>
+            <div id="statSpins" class="mono text-2xl sm:text-3xl font-black text-slate-900 mt-1">0</div>
+          </div>
+          <div class="bg-white rounded-2xl border-2 border-slate-200 p-3.5 shadow-sm">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Cost / Play</div>
+            <div id="statCost" class="mono text-2xl sm:text-3xl font-black text-slate-900 mt-1">$2.00</div>
+          </div>
+          <div class="bg-white rounded-2xl border-2 border-slate-200 p-3.5 shadow-sm">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Total Won</div>
+            <div id="statTotalWon" class="mono text-2xl sm:text-3xl font-black text-slate-900 mt-1">$0.00</div>
+          </div>
+          <div class="bg-teal-50/70 rounded-2xl border-2 border-teal-300 p-3.5 shadow-sm">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-teal-800">Spin Avg / Play</div>
+            <div id="statAvgPayout" class="mono text-2xl sm:text-3xl font-black text-teal-900 mt-1">—</div>
+          </div>
+          <div id="statNetCard" class="col-span-2 sm:col-span-1 bg-white rounded-2xl border-2 border-slate-200 p-3.5 shadow-sm">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Spin Net / Play</div>
+            <div id="statAvgNet" class="mono text-2xl sm:text-3xl font-black text-slate-900 mt-1">—</div>
+          </div>
+        </div>
+
+        <!-- LIVE CONVERGENCE CHART -->
+        <div class="bg-white rounded-2xl border-2 border-slate-200 p-4 sm:p-5 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div>
+              <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">
+                Long-Run Average Convergence
+              </h3>
+              <p class="text-xs sm:text-sm font-medium text-slate-500">
+                Watch how your experimental average behaves as spins increase
+              </p>
+            </div>
+            <div class="flex items-center gap-4 text-xs sm:text-sm font-bold">
+              <span class="flex items-center gap-1.5 text-teal-700">
+                <span class="w-3.5 h-1.5 rounded bg-teal-600 inline-block"></span> Your Spin Average
+              </span>
+              <span id="chartLegendTheo" class="hidden flex items-center gap-1.5 text-amber-700">
+                <span class="w-3.5 h-0.5 border-t-2 border-dashed border-amber-600 inline-block"></span> Your Calculated EV
+              </span>
+            </div>
+          </div>
+          <div class="w-full h-52 sm:h-60 relative">
+            <canvas id="convergenceCanvas" class="w-full h-full block"></canvas>
+          </div>
+        </div>
+
+        <!-- STEP 2: STUDENT GUIDED MATH WORKSPACE (Work Through the Answers) -->
+        <div class="bg-white rounded-2xl border-2 border-indigo-200 p-5 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <span class="text-xs font-black uppercase tracking-wider text-indigo-700">Step 2 · Work Through the Math</span>
+              <h3 class="text-xl sm:text-2xl font-black text-slate-900">
+                Calculate the Theoretical Expected Value
+              </h3>
+            </div>
+            <span id="mathProgressBadge" class="px-3 py-1 rounded-xl bg-slate-100 border border-slate-300 text-slate-700 font-extrabold text-xs sm:text-sm">
+              In Progress
+            </span>
+          </div>
+
+          <p class="text-sm font-medium text-slate-600 mb-3">
+            Multiply <strong>Payout × Probability</strong> for each row, add the column to find <strong>EV</strong>, then calculate <strong>Net = EV − Cost</strong>.
+          </p>
+
+          <!-- Interactive Calculation Table -->
+          <div class="overflow-x-auto rounded-xl border border-slate-300">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-100 border-b border-slate-300 text-xs sm:text-sm font-extrabold uppercase text-slate-700">
+                  <th class="py-2.5 px-3">Payout</th>
+                  <th class="py-2.5 px-1 text-center">×</th>
+                  <th class="py-2.5 px-3">Probability</th>
+                  <th class="py-2.5 px-1 text-center">=</th>
+                  <th class="py-2.5 px-3">Value × P ($)</th>
+                  <th class="py-2.5 px-3 text-center">Status</th>
+                </tr>
+              </thead>
+              <tbody id="studentMathBody" class="divide-y divide-slate-200 text-sm sm:text-base font-bold">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Decision Selection Row -->
+          <div class="mt-4 bg-slate-50 rounded-xl border border-slate-200 p-3.5">
+            <div class="text-sm font-extrabold text-slate-800 mb-2">
+              Based on your math, should you play this game in the long run?
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5" id="decisionBtnGroup">
+              <button type="button" data-decision="play"
+                class="decision-choice py-2.5 px-3 rounded-xl border-2 border-slate-300 bg-white hover:bg-slate-100 font-extrabold text-sm text-slate-800 transition cursor-pointer">
+                Play (EV &gt; Cost)
+              </button>
+              <button type="button" data-decision="fair"
+                class="decision-choice py-2.5 px-3 rounded-xl border-2 border-slate-300 bg-white hover:bg-slate-100 font-extrabold text-sm text-slate-800 transition cursor-pointer">
+                Fair Game (EV = Cost)
+              </button>
+              <button type="button" data-decision="dont_play"
+                class="decision-choice py-2.5 px-3 rounded-xl border-2 border-slate-300 bg-white hover:bg-slate-100 font-extrabold text-sm text-slate-800 transition cursor-pointer">
+                Don’t Play (EV &lt; Cost)
+              </button>
+            </div>
+          </div>
+
+          <!-- Check Work Button & Feedback Area -->
+          <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <button id="checkMathBtn" type="button"
+              class="py-3 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-extrabold text-base shadow-sm transition cursor-pointer">
+              Check My Work
+            </button>
+            <button id="clearMathBtn" type="button"
+              class="py-2.5 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-600 font-bold text-sm transition cursor-pointer">
+              Clear Inputs
+            </button>
+          </div>
+
+          <div id="studentFeedbackBox" class="hidden mt-4 rounded-xl border-2 p-4 text-sm sm:text-base font-bold animate-pop">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- OUTCOME FREQUENCY TABLE -->
+        <div class="bg-white rounded-2xl border-2 border-slate-200 p-4 sm:p-5 shadow-sm">
+          <h3 class="text-lg sm:text-xl font-extrabold text-slate-900 mb-3">
+            Outcome Frequency Breakdown
+          </h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b-2 border-slate-200 text-xs sm:text-sm font-extrabold uppercase text-slate-500">
+                  <th class="py-2 pr-3">Slice / Payout</th>
+                  <th class="py-2 px-3">Theoretical %</th>
+                  <th class="py-2 px-3">Spins Hit</th>
+                  <th class="py-2 pl-3 w-1/3">Actual %</th>
+                </tr>
+              </thead>
+              <tbody id="freqTableBody" class="divide-y divide-slate-100 text-sm sm:text-base font-semibold">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </section>
+    </div>
+
+    <!-- SIDE-BY-SIDE COMPARISON VIEW (GAME A VS. GAME B) -->
+    <div id="compareGameView" class="hidden flex-col gap-6">
+      <!-- Top Control Bar for Racing Both Wheels -->
+      <div class="bg-white rounded-2xl border-2 border-slate-200 p-4 sm:p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h2 class="text-2xl sm:text-3xl font-black text-slate-900">Game A vs. Game B</h2>
+            <span class="mono px-3 py-1 rounded-xl bg-amber-100 border border-amber-300 text-amber-950 font-extrabold text-sm sm:text-base">
+              Both Cost $2.00
+            </span>
+          </div>
+          <p class="text-sm sm:text-base font-medium text-slate-600 mt-0.5">
+            Step 1: Spin both wheels side-by-side. &nbsp;Step 2: Calculate both EVs below to prove which deal is better!
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button id="spinBoth1Btn" type="button"
+            class="py-3 px-5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-[0.98] text-white font-extrabold text-base sm:text-lg shadow-sm transition cursor-pointer">
+            Spin Both (1x)
+          </button>
+          <button id="spinBoth10Btn" type="button"
+            class="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-900 active:scale-[0.98] text-white font-bold text-base transition cursor-pointer">
+            Spin Both (10x)
+          </button>
+          <button id="spinBoth100Btn" type="button"
+            class="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-900 active:scale-[0.98] text-white font-bold text-base transition cursor-pointer">
+            Spin Both (100x)
+          </button>
+          <button id="resetBothBtn" type="button"
+            class="py-3 px-4 rounded-xl border-2 border-slate-300 bg-white hover:bg-slate-100 active:scale-[0.98] text-slate-700 font-bold text-base transition cursor-pointer">
+            Reset Both
+          </button>
+        </div>
+      </div>
+
+      <!-- Dual Wheels & Scoreboards Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- GAME A CARD -->
+        <div class="bg-white rounded-2xl border-2 border-teal-300 p-5 shadow-sm flex flex-col items-center">
+          <div class="w-full flex items-center justify-between mb-2">
+            <h3 class="text-2xl font-black text-teal-900">Game A</h3>
+            <span class="text-sm font-bold text-slate-600">$1 (1/2) · $3 (1/3) · $6 (1/6)</span>
+          </div>
+          <div class="relative w-full max-w-[260px] aspect-square flex items-center justify-center my-1 select-none">
+            <div class="absolute -top-2 left-1/2 -translate-x-1/2 z-20 drop-shadow">
+              <svg width="38" height="38" viewBox="0 0 44 44">
+                <polygon points="22,40 6,8 38,8" fill="#0F172A" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round" />
+              </svg>
+            </div>
+            <svg id="wheelASvg" viewBox="0 0 400 400" class="w-full h-full drop-shadow"></svg>
+          </div>
+          <div id="resultBannerA" class="w-full mt-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-center text-sm sm:text-base font-bold text-slate-600">
+            Ready to spin Game A
+          </div>
+          <div class="w-full grid grid-cols-3 gap-2.5 mt-3 text-center">
+            <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200">
+              <div class="text-xs font-extrabold uppercase text-slate-500">Spins</div>
+              <div id="statSpinsA" class="mono text-xl sm:text-2xl font-black text-slate-900">0</div>
+            </div>
+            <div class="bg-teal-50 rounded-xl p-2.5 border border-teal-200">
+              <div class="text-xs font-extrabold uppercase text-teal-800">Spin Avg</div>
+              <div id="statAvgA" class="mono text-xl sm:text-2xl font-black text-teal-900">—</div>
+            </div>
+            <div id="statNetBoxA" class="bg-slate-50 rounded-xl p-2.5 border border-slate-200">
+              <div class="text-xs font-extrabold uppercase text-slate-500">Spin Net</div>
+              <div id="statNetA" class="mono text-xl sm:text-2xl font-black text-slate-900">—</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- GAME B CARD -->
+        <div class="bg-white rounded-2xl border-2 border-blue-300 p-5 shadow-sm flex flex-col items-center">
+          <div class="w-full flex items-center justify-between mb-2">
+            <h3 class="text-2xl font-black text-blue-900">Game B</h3>
+            <span class="text-sm font-bold text-slate-600">$5 (1/4) · $2 (1/2) · $0 (1/4)</span>
+          </div>
+          <div class="relative w-full max-w-[260px] aspect-square flex items-center justify-center my-1 select-none">
+            <div class="absolute -top-2 left-1/2 -translate-x-1/2 z-20 drop-shadow">
+              <svg width="38" height="38" viewBox="0 0 44 44">
+                <polygon points="22,40 6,8 38,8" fill="#0F172A" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round" />
+              </svg>
+            </div>
+            <svg id="wheelBSvg" viewBox="0 0 400 400" class="w-full h-full drop-shadow"></svg>
+          </div>
+          <div id="resultBannerB" class="w-full mt-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-center text-sm sm:text-base font-bold text-slate-600">
+            Ready to spin Game B
+          </div>
+          <div class="w-full grid grid-cols-3 gap-2.5 mt-3 text-center">
+            <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200">
+              <div class="text-xs font-extrabold uppercase text-slate-500">Spins</div>
+              <div id="statSpinsB" class="mono text-xl sm:text-2xl font-black text-slate-900">0</div>
+            </div>
+            <div class="bg-blue-50 rounded-xl p-2.5 border border-blue-200">
+              <div class="text-xs font-extrabold uppercase text-blue-800">Spin Avg</div>
+              <div id="statAvgB" class="mono text-xl sm:text-2xl font-black text-blue-900">—</div>
+            </div>
+            <div id="statNetBoxB" class="bg-slate-50 rounded-xl p-2.5 border border-slate-200">
+              <div class="text-xs font-extrabold uppercase text-slate-500">Spin Net</div>
+              <div id="statNetB" class="mono text-xl sm:text-2xl font-black text-slate-900">—</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DUAL CONVERGENCE CHART -->
+      <div class="bg-white rounded-2xl border-2 border-slate-200 p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div>
+            <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">
+              Side-by-Side Running Average Payout
+            </h3>
+            <p class="text-xs sm:text-sm font-medium text-slate-500">
+              Compare experimental averages for Game A vs. Game B over time
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-4 text-xs sm:text-sm font-bold">
+            <span class="flex items-center gap-1.5 text-teal-700">
+              <span class="w-3.5 h-1.5 rounded bg-teal-600 inline-block"></span> Game A Spin Avg
+            </span>
+            <span class="flex items-center gap-1.5 text-blue-700">
+              <span class="w-3.5 h-1.5 rounded bg-blue-600 inline-block"></span> Game B Spin Avg
+            </span>
+            <span id="dualLegendTheo" class="hidden flex items-center gap-3 text-amber-800">
+              <span>--- Game A EV ($2.50)</span>
+              <span>--- Game B EV ($2.25)</span>
+            </span>
+          </div>
+        </div>
+        <div class="w-full h-56 relative">
+          <canvas id="dualConvergenceCanvas" class="w-full h-full block"></canvas>
+        </div>
+      </div>
+
+      <!-- STUDENT MATH SOLVER FOR GAME A VS. GAME B -->
+      <div class="bg-white rounded-2xl border-2 border-indigo-200 p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <span class="text-xs font-black uppercase tracking-wider text-indigo-700">Step 2 · Compare the Math</span>
+            <h3 class="text-xl sm:text-2xl font-black text-slate-900">
+              Calculate Expected Value for Both Games
+            </h3>
+          </div>
+          <span id="compareProgressBadge" class="px-3 py-1 rounded-xl bg-slate-100 border border-slate-300 text-slate-700 font-extrabold text-xs sm:text-sm">
+            In Progress
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Game A Student Inputs -->
+          <div class="bg-teal-50/40 rounded-xl border border-teal-200 p-4">
+            <h4 class="font-extrabold text-teal-950 text-lg mb-2">Game A Calculation (Cost: $2.00)</h4>
+            <table class="w-full text-sm font-bold">
+              <tbody id="compareBodyA" class="divide-y divide-slate-200">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Game B Student Inputs -->
+          <div class="bg-blue-50/40 rounded-xl border border-blue-200 p-4">
+            <h4 class="font-extrabold text-blue-950 text-lg mb-2">Game B Calculation (Cost: $2.00)</h4>
+            <table class="w-full text-sm font-bold">
+              <tbody id="compareBodyB" class="divide-y divide-slate-200">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="mt-4 bg-slate-50 rounded-xl border border-slate-200 p-3.5">
+          <div class="text-sm font-extrabold text-slate-800 mb-2">
+            Which game is the better deal in the long run?
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5" id="compareChoiceGroup">
+            <button type="button" data-better="A"
+              class="compare-choice py-2.5 px-3 rounded-xl border-2 border-slate-300 bg-white hover:bg-slate-100 font-extrabold text-sm text-slate-800 transition cursor-pointer">
+              Game A is Better
+            </button>
+            <button type="button" data-better="B"
+              class="compare-choice py-2.5 px-3 rounded-xl border-2 border-slate-300 bg-white hover:bg-slate-100 font-extrabold text-sm text-slate-800 transition cursor-pointer">
+              Game B is Better
+            </button>
+            <button type="button" data-better="equal"
+              class="compare-choice py-2.5 px-3 rounded-xl border-2 border-slate-300 bg-white hover:bg-slate-100 font-extrabold text-sm text-slate-800 transition cursor-pointer">
+              Both Have Equal EV
+            </button>
+          </div>
+        </div>
+
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <button id="checkCompareBtn" type="button"
+            class="py-3 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-extrabold text-base shadow-sm transition cursor-pointer">
+            Check Comparison Work
+          </button>
+          <button id="clearCompareBtn" type="button"
+            class="py-2.5 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-600 font-bold text-sm transition cursor-pointer">
+            Clear Inputs
+          </button>
+        </div>
+
+        <div id="compareFeedbackBox" class="hidden mt-4 rounded-xl border-2 p-4 text-sm sm:text-base font-bold animate-pop">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. LESSON 5 GAME DEFINITIONS & DATA
+    // =========================================================================
+    const GAMES = [
+      {
+        id: 'hook',
+        tabLabel: '1. $2 Hook Spinner',
+        title: '$2 Hook Spinner',
+        subtitle: 'Would you pay $2.00 to spin? Test it first, then calculate the theoretical EV below.',
+        cost: 2.00,
+        theoreticalEV: 1.20,
+        netValue: -0.80,
+        decision: 'dont_play',
+        explanation: 'EV ($1.20) is less than the $2.00 cost. On average, a player loses $0.80 per play in the long run.',
+        slices: [
+          { label: '$0', probText: '50% (0.50)', prob: 0.50, payout: 0, product: 0.00, color: '#CBD5E1', textColor: '#0F172A' },
+          { label: '$1', probText: '25% (0.25)', prob: 0.25, payout: 1, product: 0.25, color: '#0D9488', textColor: '#FFFFFF' },
+          { label: '$3', probText: '15% (0.15)', prob: 0.15, payout: 3, product: 0.45, color: '#2563EB', textColor: '#FFFFFF' },
+          { label: '$5', probText: '10% (0.10)', prob: 0.10, payout: 5, product: 0.50, color: '#F59E0B', textColor: '#0F172A' }
+        ]
+      },
+      {
+        id: 'prize',
+        tabLabel: '2. Prize Wheel',
+        title: 'Prize Wheel',
+        subtitle: 'Costs $4.00 per spin. Does the $10 section make up for the $4.00 entry cost?',
+        cost: 4.00,
+        theoreticalEV: 3.50,
+        netValue: -0.50,
+        decision: 'dont_play',
+        explanation: 'EV ($3.50) is less than the $4.00 cost. Over many games, the player loses $0.50 per play on average.',
+        slices: [
+          { label: '$10', probText: '1/4 (0.25)', prob: 0.25, payout: 10, product: 2.50, color: '#F59E0B', textColor: '#0F172A' },
+          { label: '$2', probText: '1/2 (0.50)', prob: 0.50, payout: 2, product: 1.00, color: '#0D9488', textColor: '#FFFFFF' },
+          { label: '$0', probText: '1/4 (0.25)', prob: 0.25, payout: 0, product: 0.00, color: '#CBD5E1', textColor: '#0F172A' }
+        ]
+      },
+      {
+        id: 'big_spinner',
+        tabLabel: '3. The Big Spinner',
+        title: 'The Big Spinner',
+        subtitle: 'Costs $2.00 per spin. Includes a $20 jackpot and a −$10 penalty slice!',
+        cost: 2.00,
+        theoreticalEV: 2.75,
+        netValue: 0.75,
+        decision: 'play',
+        explanation: 'EV ($2.75) is greater than the $2.00 cost. On average, the player wins +$0.75 per spin in the long run!',
+        slices: [
+          { label: '$0', probText: '1/2 (0.50)', prob: 0.50, payout: 0, product: 0.00, color: '#CBD5E1', textColor: '#0F172A' },
+          { label: '$6', probText: '1/4 (0.25)', prob: 0.25, payout: 6, product: 1.50, color: '#0D9488', textColor: '#FFFFFF' },
+          { label: '$20', probText: '1/8 (0.125)', prob: 0.125, payout: 20, product: 2.50, color: '#F59E0B', textColor: '#0F172A' },
+          { label: '−$10', probText: '1/8 (0.125)', prob: 0.125, payout: -10, product: -1.25, color: '#E11D48', textColor: '#FFFFFF' }
+        ]
+      },
+      {
+        id: 'carnival',
+        tabLabel: '4. Carnival Spinner',
+        title: 'Carnival Spinner',
+        subtitle: 'Costs $3.00 per spin with three equal 1/3 sections. (Round to nearest cent.)',
+        cost: 3.00,
+        theoreticalEV: 3.67,
+        netValue: 0.67,
+        decision: 'play',
+        explanation: 'EV ($3.67) beats the $3.00 cost. In the long run, the player wins +$0.67 per play on average!',
+        slices: [
+          { label: '$10', probText: '1/3', prob: 1 / 3, payout: 10, product: 3.33, color: '#F59E0B', textColor: '#0F172A' },
+          { label: '$1', probText: '1/3', prob: 1 / 3, payout: 1, product: 0.33, color: '#2563EB', textColor: '#FFFFFF' },
+          { label: '$0', probText: '1/3', prob: 1 / 3, payout: 0, product: 0.00, color: '#CBD5E1', textColor: '#0F172A' }
+        ]
+      },
+      {
+        id: 'big_wheel',
+        tabLabel: '5. The Big Wheel',
+        title: 'The Big Wheel (Remi’s Game)',
+        subtitle: 'Costs $2.00 per spin. Similar layout to The Big Spinner, but smaller prizes.',
+        cost: 2.00,
+        theoreticalEV: 1.25,
+        netValue: -0.75,
+        decision: 'dont_play',
+        explanation: 'EV ($1.25) is less than the $2.00 cost. Remi should NOT play—players lose $0.75 per spin on average.',
+        slices: [
+          { label: '$0', probText: '1/2 (0.50)', prob: 0.50, payout: 0, product: 0.00, color: '#CBD5E1', textColor: '#0F172A' },
+          { label: '$3', probText: '1/4 (0.25)', prob: 0.25, payout: 3, product: 0.75, color: '#0D9488', textColor: '#FFFFFF' },
+          { label: '$8', probText: '1/8 (0.125)', prob: 0.125, payout: 8, product: 1.00, color: '#F59E0B', textColor: '#0F172A' },
+          { label: '−$4', probText: '1/8 (0.125)', prob: 0.125, payout: -4, product: -0.50, color: '#E11D48', textColor: '#FFFFFF' }
+        ]
+      },
+      {
+        id: 'compare',
+        tabLabel: '6. Game A vs. Game B',
+        isCompare: true
+      }
+    ];
+
+    const COMPARE_GAMES = {
+      A: {
+        id: 'A',
+        cost: 2.00,
+        theoreticalEV: 2.50,
+        netValue: 0.50,
+        slices: [
+          { label: '$1', probText: '1/2', prob: 0.50, payout: 1, product: 0.50, color: '#0D9488', textColor: '#FFFFFF' },
+          { label: '$3', probText: '1/3', prob: 1 / 3, payout: 3, product: 1.00, color: '#2563EB', textColor: '#FFFFFF' },
+          { label: '$6', probText: '1/6', prob: 1 / 6, payout: 6, product: 1.00, color: '#F59E0B', textColor: '#0F172A' }
+        ]
+      },
+      B: {
+        id: 'B',
+        cost: 2.00,
+        theoreticalEV: 2.25,
+        netValue: 0.25,
+        slices: [
+          { label: '$5', probText: '1/4', prob: 0.25, payout: 5, product: 1.25, color: '#F59E0B', textColor: '#0F172A' },
+          { label: '$2', probText: '1/2', prob: 0.50, payout: 2, product: 1.00, color: '#2563EB', textColor: '#FFFFFF' },
+          { label: '$0', probText: '1/4', prob: 0.25, payout: 0, product: 0.00, color: '#CBD5E1', textColor: '#0F172A' }
+        ]
+      }
+    };
+
+    // =========================================================================
+    // 2. STATE MANAGEMENT
+    // =========================================================================
+    let activeTabId = 'hook';
+    let soundEnabled = true;
+
+    const simState = {};
+    const studentWork = {};
+
+    function initGameEntry(key, sliceCount) {
+      simState[key] = {
+        spins: 0,
+        totalWon: 0,
+        history: [],
+        counts: new Array(sliceCount).fill(0),
+        currentAngle: 0,
+        isSpinning: false
+      };
+      studentWork[key] = {
+        rowInputs: new Array(sliceCount).fill(''),
+        rowStatus: new Array(sliceCount).fill(null), // null | 'ok' | 'err'
+        evInput: '',
+        evStatus: null,
+        netInput: '',
+        netStatus: null,
+        selectedDecision: null,
+        decisionStatus: null,
+        solved: false
+      };
+    }
+
+    GAMES.forEach(g => {
+      if (!g.isCompare) initGameEntry(g.id, g.slices.length);
+    });
+    initGameEntry('A', COMPARE_GAMES.A.slices.length);
+    initGameEntry('B', COMPARE_GAMES.B.slices.length);
+
+    const compareWork = {
+      selectedBetter: null,
+      betterStatus: null,
+      solved: false
+    };
+
+    // =========================================================================
+    // 3. WEB AUDIO API SOUND SYNTHESIZER
+    // =========================================================================
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playTickSound() {
+      if (!soundEnabled) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(520, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(180, ctx.currentTime + 0.03);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.03);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.035);
+      } catch (e) {}
+    }
+
+    function playResultSound(net) {
+      if (!soundEnabled) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        if (net > 0) {
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.09);
+          osc.frequency.setValueAtTime(783.99, now + 0.18);
+        } else if (net === 0) {
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.setValueAtTime(440, now + 0.1);
+        } else {
+          osc.frequency.setValueAtTime(310, now);
+          osc.frequency.exponentialRampToValueAtTime(190, now + 0.22);
+        }
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.34);
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 4. FORMATTING & PARSING HELPERS
+    // =========================================================================
+    function formatCurrency(val) {
+      const abs = Math.abs(val).toFixed(2);
+      return val < -0.0001 ? `−$${abs}` : `$${abs}`;
+    }
+
+    function formatSignedCurrency(val) {
+      const abs = Math.abs(val).toFixed(2);
+      if (val > 0.004) return `+$${abs}`;
+      if (val < -0.004) return `−$${abs}`;
+      return `$0.00`;
+    }
+
+    function parseStudentNumber(raw) {
+      if (typeof raw !== 'string') return NaN;
+      const cleaned = raw
+        .trim()
+        .replace(/\$/g, '')
+        .replace(/\+/g, '')
+        .replace(/−/g, '-')
+        .replace(/\s+/g, '');
+      if (cleaned === '' || cleaned === '-') return NaN;
+      return Number(cleaned);
+    }
+
+    function isCloseEnough(actual, expected) {
+      if (Number.isNaN(actual)) return false;
+      return Math.abs(actual - expected) <= 0.015;
+    }
+
+    // =========================================================================
+    // 5. PROPORTIONAL SVG WHEEL RENDERING
+    // =========================================================================
+    function renderWheelSvg(svgEl, slices, currentAngle) {
+      const cx = 200, cy = 200, r = 182;
+      let startDeg = 0;
+      let pathsHtml = '';
+      let labelsHtml = '';
+
+      slices.forEach((slice) => {
+        const sweepDeg = slice.prob * 360;
+        const endDeg = startDeg + sweepDeg;
+
+        const startRad = ((startDeg - 90) * Math.PI) / 180;
+        const endRad = ((endDeg - 90) * Math.PI) / 180;
+
+        const x1 = cx + r * Math.cos(startRad);
+        const y1 = cy + r * Math.sin(startRad);
+        const x2 = cx + r * Math.cos(endRad);
+        const y2 = cy + r * Math.sin(endRad);
+        const largeArc = sweepDeg > 180 ? 1 : 0;
+
+        const d = `M ${cx} ${cy} L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 ${largeArc} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z`;
+        pathsHtml += `<path d="${d}" fill="${slice.color}" stroke="#0F172A" stroke-width="3" />`;
+
+        const midDeg = startDeg + sweepDeg / 2;
+        const midRad = ((midDeg - 90) * Math.PI) / 180;
+        const labelRadius = sweepDeg < 55 ? r * 0.68 : r * 0.62;
+        const lx = cx + labelRadius * Math.cos(midRad);
+        const ly = cy + labelRadius * Math.sin(midRad);
+
+        const fontSizeMain = sweepDeg < 55 ? 22 : 28;
+        const fontSizeSub = sweepDeg < 55 ? 13 : 15;
+        const shortProb = slice.probText.split(' ')[0];
+
+        labelsHtml += `
+          <g transform="translate(${lx.toFixed(2)}, ${ly.toFixed(2)})">
+            <text y="-4" text-anchor="middle" dominant-baseline="middle"
+              fill="${slice.textColor}" font-family="JetBrains Mono, monospace"
+              font-weight="800" font-size="${fontSizeMain}">
+              ${slice.label}
+            </text>
+            <text y="18" text-anchor="middle" dominant-baseline="middle"
+              fill="${slice.textColor}" font-family="Inter, sans-serif"
+              font-weight="700" font-size="${fontSizeSub}" opacity="0.9">
+              (${shortProb})
+            </text>
+          </g>
+        `;
+
+        startDeg = endDeg;
+      });
+
+      svgEl.innerHTML = `
+        <g class="wheel-rotor" style="transform: rotate(${currentAngle}deg);">
+          ${pathsHtml}
+          ${labelsHtml}
+        </g>
+        <circle cx="200" cy="200" r="182" fill="none" stroke="#0F172A" stroke-width="5" />
+        <circle cx="200" cy="200" r="22" fill="#0F172A" stroke="#FFFFFF" stroke-width="4" />
+      `;
+    }
+
+    // =========================================================================
+    // 6. WEIGHTED RANDOM OUTCOME & ROTATIONAL PHYSICS
+    // =========================================================================
+    function pickWeightedSliceIndex(slices) {
+      const rand = Math.random();
+      let cumulative = 0;
+      for (let i = 0; i < slices.length; i++) {
+        cumulative += slices[i].prob;
+        if (rand <= cumulative) return i;
+      }
+      return slices.length - 1;
+    }
+
+    function computeTargetAngle(slices, chosenIndex, currentAngle) {
+      let startDeg = 0;
+      for (let i = 0; i < chosenIndex; i++) {
+        startDeg += slices[i].prob * 360;
+      }
+      const sweepDeg = slices[chosenIndex].prob * 360;
+      const margin = Math.min(4, sweepDeg * 0.15);
+      const landingSliceDeg = startDeg + margin + Math.random() * Math.max(1, sweepDeg - 2 * margin);
+
+      const desiredMod = (360 - landingSliceDeg) % 360;
+      const currentMod = ((currentAngle % 360) + 360) % 360;
+      let delta = desiredMod - currentMod;
+      if (delta <= 0) delta += 360;
+
+      const extraSpins = (4 + Math.floor(Math.random() * 2)) * 360;
+      return currentAngle + extraSpins + delta;
+    }
+
+    function animateWheelSpin(svgEl, state, slices, targetAngle, onComplete) {
+      state.isSpinning = true;
+      const startAngle = state.currentAngle;
+      const totalDelta = targetAngle - startAngle;
+      const duration = 1600;
+      const startTime = performance.now();
+      let lastTickStep = Math.floor(startAngle / 30);
+
+      function frame(now) {
+        const elapsed = now - startTime;
+        const t = Math.min(1, elapsed / duration);
+        const ease = 1 - Math.pow(1 - t, 3);
+        const angle = startAngle + totalDelta * ease;
+        state.currentAngle = angle;
+
+        const rotor = svgEl.querySelector('.wheel-rotor');
+        if (rotor) {
+          rotor.style.transform = `rotate(${angle}deg)`;
+        }
+
+        const tickStep = Math.floor(angle / 30);
+        if (tickStep !== lastTickStep) {
+          lastTickStep = tickStep;
+          playTickSound();
+        }
+
+        if (t < 1) {
+          requestAnimationFrame(frame);
+        } else {
+          state.isSpinning = false;
+          onComplete();
+        }
+      }
+      requestAnimationFrame(frame);
+    }
+
+    // =========================================================================
+    // 7. SIMULATION EXECUTION
+    // =========================================================================
+    function recordOutcome(gameDef, state, sliceIdx) {
+      const slice = gameDef.slices[sliceIdx];
+      state.spins += 1;
+      state.totalWon += slice.payout;
+      state.counts[sliceIdx] += 1;
+      const runningAvg = state.totalWon / state.spins;
+      state.history.push(runningAvg);
+      return slice;
+    }
+
+    function spinSingleAnimated() {
+      const game = GAMES.find(g => g.id === activeTabId);
+      if (!game || game.isCompare) return;
+      const state = simState[game.id];
+      if (state.isSpinning) return;
+
+      const svgEl = document.getElementById('singleWheelSvg');
+      const sliceIdx = pickWeightedSliceIndex(game.slices);
+      const targetAngle = computeTargetAngle(game.slices, sliceIdx, state.currentAngle);
+
+      animateWheelSpin(svgEl, state, game.slices, targetAngle, () => {
+        const slice = recordOutcome(game, state, sliceIdx);
+        const singleNet = slice.payout - game.cost;
+        playResultSound(singleNet);
+        showSingleResultBanner(slice, game.cost);
+        updateSingleStatsAndChart();
+      });
+    }
+
+    function spinSingleBatch(count) {
+      const game = GAMES.find(g => g.id === activeTabId);
+      if (!game || game.isCompare) return;
+      const state = simState[game.id];
+      if (state.isSpinning) return;
+
+      let lastSlice = null;
+      for (let i = 0; i < count; i++) {
+        const idx = pickWeightedSliceIndex(game.slices);
+        lastSlice = recordOutcome(game, state, idx);
+      }
+      playTickSound();
+      const banner = document.getElementById('singleResultBanner');
+      banner.innerHTML = `
+        <div class="animate-pop text-base sm:text-lg font-extrabold text-slate-800">
+          Simulated <span class="mono text-teal-700">${count} spins</span>! Last spin landed on
+          <span class="mono px-2 py-0.5 rounded bg-slate-200 text-slate-900">${lastSlice.label}</span>
+        </div>
+      `;
+      banner.className = 'w-full mt-4 rounded-xl border-2 border-teal-300 bg-teal-50/70 px-4 py-3 text-center min-h-[68px] flex flex-col justify-center';
+      updateSingleStatsAndChart();
+    }
+
+    function showSingleResultBanner(slice, cost) {
+      const banner = document.getElementById('singleResultBanner');
+      const net = slice.payout - cost;
+      const isPositive = net > 0.004;
+      const isNegative = net < -0.004;
+
+      const borderClass = isPositive
+        ? 'border-emerald-400 bg-emerald-50'
+        : isNegative
+        ? 'border-rose-300 bg-rose-50'
+        : 'border-amber-300 bg-amber-50';
+      const netColor = isPositive
+        ? 'text-emerald-700'
+        : isNegative
+        ? 'text-rose-700'
+        : 'text-amber-800';
+
+      banner.className = `w-full mt-4 rounded-xl border-2 ${borderClass} px-4 py-3 text-center min-h-[68px] flex flex-col justify-center`;
+      banner.innerHTML = `
+        <div class="animate-pop flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-base sm:text-lg font-extrabold text-slate-900">
+          <span>Landed on <span class="mono text-xl underline decoration-2">${slice.label}</span></span>
+          <span class="text-slate-400">|</span>
+          <span>Single-Spin Net: <span class="mono text-xl ${netColor}">${formatSignedCurrency(net)}</span></span>
+        </div>
+      `;
+    }
+
+    // Compare Mode Spinners
+    function spinCompareAnimated() {
+      const stateA = simState.A;
+      const stateB = simState.B;
+      if (stateA.isSpinning || stateB.isSpinning) return;
+
+      const idxA = pickWeightedSliceIndex(COMPARE_GAMES.A.slices);
+      const idxB = pickWeightedSliceIndex(COMPARE_GAMES.B.slices);
+      const targetA = computeTargetAngle(COMPARE_GAMES.A.slices, idxA, stateA.currentAngle);
+      const targetB = computeTargetAngle(COMPARE_GAMES.B.slices, idxB, stateB.currentAngle);
+
+      let doneCount = 0;
+      const finishBoth = () => {
+        doneCount++;
+        if (doneCount === 2) {
+          const sliceA = recordOutcome(COMPARE_GAMES.A, stateA, idxA);
+          const sliceB = recordOutcome(COMPARE_GAMES.B, stateB, idxB);
+          const netA = sliceA.payout - COMPARE_GAMES.A.cost;
+          const netB = sliceB.payout - COMPARE_GAMES.B.cost;
+          playResultSound(Math.max(netA, netB));
+
+          document.getElementById('resultBannerA').innerHTML =
+            `<span class="animate-pop inline-block">Landed on <strong class="mono">${sliceA.label}</strong> (Net: <strong class="mono ${netA >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${formatSignedCurrency(netA)}</strong>)</span>`;
+          document.getElementById('resultBannerB').innerHTML =
+            `<span class="animate-pop inline-block">Landed on <strong class="mono">${sliceB.label}</strong> (Net: <strong class="mono ${netB >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${formatSignedCurrency(netB)}</strong>)</span>`;
+
+          updateCompareStatsAndChart();
+        }
+      };
+
+      animateWheelSpin(document.getElementById('wheelASvg'), stateA, COMPARE_GAMES.A.slices, targetA, finishBoth);
+      animateWheelSpin(document.getElementById('wheelBSvg'), stateB, COMPARE_GAMES.B.slices, targetB, finishBoth);
+    }
+
+    function spinCompareBatch(count) {
+      const stateA = simState.A;
+      const stateB = simState.B;
+      if (stateA.isSpinning || stateB.isSpinning) return;
+
+      let lastA = null, lastB = null;
+      for (let i = 0; i < count; i++) {
+        lastA = recordOutcome(COMPARE_GAMES.A, stateA, pickWeightedSliceIndex(COMPARE_GAMES.A.slices));
+        lastB = recordOutcome(COMPARE_GAMES.B, stateB, pickWeightedSliceIndex(COMPARE_GAMES.B.slices));
+      }
+      playTickSound();
+      document.getElementById('resultBannerA').innerHTML =
+        `Simulated <strong class="mono">${count}x</strong> · Last: <strong class="mono">${lastA.label}</strong>`;
+      document.getElementById('resultBannerB').innerHTML =
+        `Simulated <strong class="mono">${count}x</strong> · Last: <strong class="mono">${lastB.label}</strong>`;
+      updateCompareStatsAndChart();
+    }
+
+    // =========================================================================
+    // 8. CONVERGENCE LINE CHARTS
+    // =========================================================================
+    function drawConvergenceChart(canvas, seriesList, yMin, yMax, showTheo) {
+      if (!canvas) return;
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const w = rect.width;
+      const h = rect.height;
+      const pad = { top: 18, right: 24, bottom: 32, left: 56 };
+      const plotW = w - pad.left - pad.right;
+      const plotH = h - pad.top - pad.bottom;
+
+      ctx.clearRect(0, 0, w, h);
+
+      const steps = 4;
+      ctx.font = '700 12px "JetBrains Mono", monospace';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+
+      for (let i = 0; i <= steps; i++) {
+        const val = yMin + ((yMax - yMin) * i) / steps;
+        const y = pad.top + plotH - (i / steps) * plotH;
+
+        ctx.strokeStyle = '#E2E8F0';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(pad.left + plotW, y);
+        ctx.stroke();
+
+        ctx.fillStyle = '#64748B';
+        ctx.fillText(`$${val.toFixed(2)}`, pad.left - 8, y);
+      }
+
+      ctx.strokeStyle = '#94A3B8';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, pad.top + plotH);
+      ctx.lineTo(pad.left + plotW, pad.top + plotH);
+      ctx.stroke();
+
+      const maxSpins = Math.max(...seriesList.map(s => s.history.length), 0);
+
+      ctx.fillStyle = '#64748B';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      if (maxSpins === 0) {
+        ctx.fillText('Spin 1', pad.left, pad.top + plotH + 8);
+        ctx.fillText('Spin N', pad.left + plotW, pad.top + plotH + 8);
+      } else {
+        ctx.fillText('Spin 1', pad.left, pad.top + plotH + 8);
+        if (maxSpins > 2) {
+          ctx.fillText(`Spin ${Math.ceil(maxSpins / 2)}`, pad.left + plotW / 2, pad.top + plotH + 8);
+        }
+        if (maxSpins > 1) {
+          ctx.fillText(`Spin ${maxSpins}`, pad.left + plotW, pad.top + plotH + 8);
+        }
+      }
+
+      const mapY = (val) => {
+        const clamped = Math.max(yMin, Math.min(yMax, val));
+        return pad.top + plotH - ((clamped - yMin) / (yMax - yMin)) * plotH;
+      };
+
+      // Draw Theoretical EV line ONLY after student solves the math
+      if (showTheo) {
+        seriesList.forEach(s => {
+          if (typeof s.theoreticalEV === 'number') {
+            const ty = mapY(s.theoreticalEV);
+            ctx.save();
+            ctx.strokeStyle = s.theoColor || '#D97706';
+            ctx.lineWidth = 2.5;
+            ctx.setLineDash([7, 5]);
+            ctx.beginPath();
+            ctx.moveTo(pad.left, ty);
+            ctx.lineTo(pad.left + plotW, ty);
+            ctx.stroke();
+
+            ctx.fillStyle = s.theoColor || '#B45309';
+            ctx.font = '800 12px "JetBrains Mono", monospace';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'bottom';
+            ctx.fillText(`EV ${formatCurrency(s.theoreticalEV)}`, pad.left + plotW, ty - 4);
+            ctx.restore();
+          }
+        });
+      }
+
+      if (maxSpins === 0) {
+        ctx.fillStyle = '#94A3B8';
+        ctx.font = '600 14px "Inter", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('Spin the wheel to plot your running average payout', pad.left + plotW / 2, pad.top + plotH / 2);
+        return;
+      }
+
+      seriesList.forEach(s => {
+        const pts = s.history;
+        if (pts.length === 0) return;
+
+        ctx.save();
+        ctx.strokeStyle = s.lineColor;
+        ctx.lineWidth = 3;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+
+        pts.forEach((val, idx) => {
+          const x = pts.length === 1
+            ? pad.left + plotW / 2
+            : pad.left + (idx / (pts.length - 1)) * plotW;
+          const y = mapY(val);
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+
+        const lastX = pts.length === 1 ? pad.left + plotW / 2 : pad.left + plotW;
+        const lastY = mapY(pts[pts.length - 1]);
+        ctx.fillStyle = s.lineColor;
+        ctx.beginPath();
+        ctx.arc(lastX, lastY, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+      });
+    }
+
+    // =========================================================================
+    // 9. STUDENT GUIDED MATH WORKSPACE RENDERING & CHECKING
+    // =========================================================================
+    function statusBadgeHtml(status) {
+      if (status === 'ok') {
+        return `<span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-emerald-100 text-emerald-700 font-black">✓</span>`;
+      }
+      if (status === 'err') {
+        return `<span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-rose-100 text-rose-700 font-black">✕</span>`;
+      }
+      return `<span class="text-slate-300">—</span>`;
+    }
+
+    function inputBorderClass(status) {
+      if (status === 'ok') return 'border-emerald-500 bg-emerald-50 text-emerald-950';
+      if (status === 'err') return 'border-rose-400 bg-rose-50 text-rose-950';
+      return 'border-slate-300 bg-white text-slate-900 focus:border-indigo-500';
+    }
+
+    function renderStudentMathForm() {
+      const game = GAMES.find(g => g.id === activeTabId);
+      if (!game || game.isCompare) return;
+      const work = studentWork[game.id];
+
+      const body = document.getElementById('studentMathBody');
+      const rowsHtml = game.slices.map((s, idx) => `
+        <tr>
+          <td class="py-2 px-3 mono text-slate-900">${s.label}</td>
+          <td class="py-2 px-1 text-center text-slate-400">×</td>
+          <td class="py-2 px-3 mono text-slate-700">${s.probText}</td>
+          <td class="py-2 px-1 text-center text-slate-400">=</td>
+          <td class="py-2 px-3">
+            <input type="text" data-row-idx="${idx}" value="${work.rowInputs[idx]}" placeholder="0.00"
+              class="row-math-input mono w-28 px-2.5 py-1.5 rounded-lg border-2 text-right font-extrabold outline-none transition ${inputBorderClass(work.rowStatus[idx])}" />
+          </td>
+          <td class="py-2 px-3 text-center">${statusBadgeHtml(work.rowStatus[idx])}</td>
+        </tr>
+      `).join('');
+
+      body.innerHTML = rowsHtml + `
+        <tr class="bg-indigo-50/60">
+          <td colspan="4" class="py-2.5 px-3 text-right font-extrabold text-slate-900">
+            Total Expected Value (EV = Sum) =
+          </td>
+          <td class="py-2.5 px-3">
+            <input type="text" id="evTotalInput" value="${work.evInput}" placeholder="0.00"
+              class="mono w-28 px-2.5 py-1.5 rounded-lg border-2 text-right font-extrabold outline-none transition ${inputBorderClass(work.evStatus)}" />
+          </td>
+          <td class="py-2.5 px-3 text-center">${statusBadgeHtml(work.evStatus)}</td>
+        </tr>
+        <tr class="bg-amber-50/60">
+          <td colspan="4" class="py-2.5 px-3 text-right font-extrabold text-slate-900">
+            Net Value (EV − ${formatCurrency(game.cost)} Cost) =
+          </td>
+          <td class="py-2.5 px-3">
+            <input type="text" id="netTotalInput" value="${work.netInput}" placeholder="±0.00"
+              class="mono w-28 px-2.5 py-1.5 rounded-lg border-2 text-right font-extrabold outline-none transition ${inputBorderClass(work.netStatus)}" />
+          </td>
+          <td class="py-2.5 px-3 text-center">${statusBadgeHtml(work.netStatus)}</td>
+        </tr>
+      `;
+
+      // Bind live input listeners so typing preserves state
+      body.querySelectorAll('.row-math-input').forEach(inp => {
+        inp.addEventListener('input', (e) => {
+          const i = Number(e.target.getAttribute('data-row-idx'));
+          work.rowInputs[i] = e.target.value;
+          work.rowStatus[i] = null;
+        });
+      });
+
+      document.getElementById('evTotalInput').addEventListener('input', (e) => {
+        work.evInput = e.target.value;
+        work.evStatus = null;
+      });
+
+      document.getElementById('netTotalInput').addEventListener('input', (e) => {
+        work.netInput = e.target.value;
+        work.netStatus = null;
+      });
+
+      // Decision buttons styling
+      document.querySelectorAll('#decisionBtnGroup .decision-choice').forEach(btn => {
+        const val = btn.getAttribute('data-decision');
+        const isSelected = work.selectedDecision === val;
+        if (isSelected) {
+          if (work.decisionStatus === 'ok') {
+            btn.className = 'decision-choice py-2.5 px-3 rounded-xl border-2 border-emerald-500 bg-emerald-100 font-extrabold text-sm text-emerald-950 transition cursor-pointer';
+          } else if (work.decisionStatus === 'err') {
+            btn.className = 'decision-choice py-2.5 px-3 rounded-xl border-2 border-rose-500 bg-rose-100 font-extrabold text-sm text-rose-950 transition cursor-pointer';
+          } else {
+            btn.className = 'decision-choice py-2.5 px-3 rounded-xl border-2 border-indigo-600 bg-indigo-100 font-extrabold text-sm text-indigo-950 transition cursor-pointer';
+          }
+        } else {
+          btn.className = 'decision-choice py-2.5 px-3 rounded-xl border-2 border-slate-300 bg-white hover:bg-slate-100 font-extrabold text-sm text-slate-800 transition cursor-pointer';
+        }
+      });
+
+      // Progress badge
+      const badge = document.getElementById('mathProgressBadge');
+      if (work.solved) {
+        badge.className = 'px-3 py-1 rounded-xl bg-emerald-100 border border-emerald-400 text-emerald-900 font-extrabold text-xs sm:text-sm';
+        badge.textContent = '✓ Solved!';
+      } else {
+        badge.className = 'px-3 py-1 rounded-xl bg-slate-100 border border-slate-300 text-slate-700 font-extrabold text-xs sm:text-sm';
+        badge.textContent = 'In Progress';
+      }
+
+      // Feedback Box
+      const fbBox = document.getElementById('studentFeedbackBox');
+      if (work.solved) {
+        const state = simState[game.id];
+        const expText = state.spins > 0
+          ? `Your ${state.spins} spin${state.spins === 1 ? '' : 's'} averaged <strong>${formatCurrency(state.totalWon / state.spins)}</strong> per play, and your calculated Theoretical EV is <strong>${formatCurrency(game.theoreticalEV)}</strong>!`
+          : `Now spin the wheel 10–100 times on the left to watch your experimental average approach <strong>${formatCurrency(game.theoreticalEV)}</strong>!`;
+
+        fbBox.className = 'mt-4 rounded-xl border-2 border-emerald-400 bg-emerald-50 p-4 text-sm sm:text-base font-bold text-emerald-950 animate-pop';
+        fbBox.innerHTML = `
+          <div class="text-lg font-black text-emerald-800 mb-1">✓ Great job! Your math is 100% correct.</div>
+          <p class="mb-1">${game.explanation}</p>
+          <p class="text-teal-900">${expText}</p>
+        `;
+      } else {
+        fbBox.classList.add('hidden');
+      }
+    }
+
+    function checkSingleStudentWork() {
+      const game = GAMES.find(g => g.id === activeTabId);
+      if (!game || game.isCompare) return;
+      const work = studentWork[game.id];
+
+      let allRowsOk = true;
+      let firstHint = '';
+
+      game.slices.forEach((s, idx) => {
+        const val = parseStudentNumber(work.rowInputs[idx]);
+        if (isCloseEnough(val, s.product)) {
+          work.rowStatus[idx] = 'ok';
+        } else {
+          work.rowStatus[idx] = 'err';
+          allRowsOk = false;
+          if (!firstHint) {
+            firstHint = `Check Row ${idx + 1}: Multiply ${s.label} × ${s.probText}.`;
+          }
+        }
+      });
+
+      const evVal = parseStudentNumber(work.evInput);
+      const evOk = isCloseEnough(evVal, game.theoreticalEV);
+      work.evStatus = evOk ? 'ok' : 'err';
+      if (!evOk && !firstHint) {
+        firstHint = 'Check your EV total: Add all the products in the Value × P column.';
+      }
+
+      const netVal = parseStudentNumber(work.netInput);
+      const netOk = isCloseEnough(netVal, game.netValue);
+      work.netStatus = netOk ? 'ok' : 'err';
+      if (!netOk && !firstHint) {
+        firstHint = `Check Net Value: Subtract Cost (${formatCurrency(game.cost)}) from your EV (Net = EV − Cost). Include a minus sign if EV is smaller than Cost!`;
+      }
+
+      const decisionOk = work.selectedDecision === game.decision;
+      work.decisionStatus = work.selectedDecision ? (decisionOk ? 'ok' : 'err') : null;
+      if (!decisionOk && !firstHint) {
+        firstHint = work.selectedDecision
+          ? 'Compare EV to Cost: If EV < Cost, you lose money over time; if EV > Cost, you win over time.'
+          : 'Select whether you should Play, Fair Game, or Don’t Play based on EV vs. Cost.';
+      }
+
+      work.solved = allRowsOk && evOk && netOk && decisionOk;
+      renderStudentMathForm();
+
+      if (work.solved) {
+        playResultSound(1);
+        updateSingleStatsAndChart(); // Draws Theoretical EV line on the graph now!
+      } else {
+        playResultSound(-1);
+        const fbBox = document.getElementById('studentFeedbackBox');
+        fbBox.className = 'mt-4 rounded-xl border-2 border-amber-400 bg-amber-50 p-4 text-sm sm:text-base font-bold text-amber-950 animate-pop';
+        fbBox.innerHTML = `Almost there! <strong>Hint:</strong> ${firstHint}`;
+      }
+    }
+
+    // Compare Mode Student Math Form
+    function renderCompareMathForm() {
+      ['A', 'B'].forEach(key => {
+        const game = COMPARE_GAMES[key];
+        const work = studentWork[key];
+        const tbody = document.getElementById(`compareBody${key}`);
+
+        const rowsHtml = game.slices.map((s, idx) => `
+          <tr>
+            <td class="py-1.5 mono">${s.label} × ${s.probText}</td>
+            <td class="py-1.5 text-right">
+              <span class="mr-1 text-slate-400">=</span>
+              <input type="text" data-side="${key}" data-idx="${idx}" value="${work.rowInputs[idx]}" placeholder="0.00"
+                class="cmp-row-input mono w-24 px-2 py-1 rounded-lg border-2 text-right font-extrabold outline-none ${inputBorderClass(work.rowStatus[idx])}" />
+              <span class="inline-block w-7 text-center">${statusBadgeHtml(work.rowStatus[idx])}</span>
+            </td>
+          </tr>
+        `).join('');
+
+        tbody.innerHTML = rowsHtml + `
+          <tr class="bg-white">
+            <td class="py-2 font-extrabold text-slate-900">Expected Value (EV)</td>
+            <td class="py-2 text-right">
+              <span class="mr-1 text-slate-400">=</span>
+              <input type="text" id="cmpEvInput${key}" value="${work.evInput}" placeholder="0.00"
+                class="mono w-24 px-2 py-1 rounded-lg border-2 text-right font-extrabold outline-none ${inputBorderClass(work.evStatus)}" />
+              <span class="inline-block w-7 text-center">${statusBadgeHtml(work.evStatus)}</span>
+            </td>
+          </tr>
+        `;
+      });
+
+      document.querySelectorAll('.cmp-row-input').forEach(inp => {
+        inp.addEventListener('input', (e) => {
+          const side = e.target.getAttribute('data-side');
+          const idx = Number(e.target.getAttribute('data-idx'));
+          studentWork[side].rowInputs[idx] = e.target.value;
+          studentWork[side].rowStatus[idx] = null;
+        });
+      });
+
+      ['A', 'B'].forEach(key => {
+        document.getElementById(`cmpEvInput${key}`).addEventListener('input', (e) => {
+          studentWork[key].evInput = e.target.value;
+          studentWork[key].evStatus = null;
+        });
+      });
+
+      document.querySelectorAll('#compareChoiceGroup .compare-choice').forEach(btn => {
+        const val = btn.getAttribute('data-better');
+        const isSelected = compareWork.selectedBetter === val;
+        if (isSelected) {
+          if (compareWork.betterStatus === 'ok') {
+            btn.className = 'compare-choice py-2.5 px-3 rounded-xl border-2 border-emerald-500 bg-emerald-100 font-extrabold text-sm text-emerald-950 transition cursor-pointer';
+          } else if (compareWork.betterStatus === 'err') {
+            btn.className = 'compare-choice py-2.5 px-3 rounded-xl border-2 border-rose-500 bg-rose-100 font-extrabold text-sm text-rose-950 transition cursor-pointer';
+          } else {
+            btn.className = 'compare-choice py-2.5 px-3 rounded-xl border-2 border-indigo-600 bg-indigo-100 font-extrabold text-sm text-indigo-950 transition cursor-pointer';
+          }
+        } else {
+          btn.className = 'compare-choice py-2.5 px-3 rounded-xl border-2 border-slate-300 bg-white hover:bg-slate-100 font-extrabold text-sm text-slate-800 transition cursor-pointer';
+        }
+      });
+
+      const badge = document.getElementById('compareProgressBadge');
+      const fbBox = document.getElementById('compareFeedbackBox');
+      if (compareWork.solved) {
+        badge.className = 'px-3 py-1 rounded-xl bg-emerald-100 border border-emerald-400 text-emerald-900 font-extrabold text-xs sm:text-sm';
+        badge.textContent = '✓ Solved!';
+        fbBox.className = 'mt-4 rounded-xl border-2 border-emerald-400 bg-emerald-50 p-4 text-sm sm:text-base font-bold text-emerald-950 animate-pop';
+        fbBox.innerHTML = `
+          <div class="text-lg font-black text-emerald-800 mb-1">✓ Spot on! Game A is the better deal.</div>
+          <p>Game A has an Expected Value of <strong>$2.50</strong> (Net +$0.50), beating Game B’s Expected Value of <strong>$2.25</strong> (Net +$0.25) by +$0.25 per spin!</p>
+        `;
+      } else {
+        badge.className = 'px-3 py-1 rounded-xl bg-slate-100 border border-slate-300 text-slate-700 font-extrabold text-xs sm:text-sm';
+        badge.textContent = 'In Progress';
+        fbBox.classList.add('hidden');
+      }
+    }
+
+    function checkCompareStudentWork() {
+      let allOk = true;
+      let hint = '';
+
+      ['A', 'B'].forEach(key => {
+        const game = COMPARE_GAMES[key];
+        const work = studentWork[key];
+        game.slices.forEach((s, idx) => {
+          const val = parseStudentNumber(work.rowInputs[idx]);
+          if (isCloseEnough(val, s.product)) {
+            work.rowStatus[idx] = 'ok';
+          } else {
+            work.rowStatus[idx] = 'err';
+            allOk = false;
+            if (!hint) hint = `Check Game ${key}: Multiply ${s.label} × ${s.probText}.`;
+          }
+        });
+        const evVal = parseStudentNumber(work.evInput);
+        if (isCloseEnough(evVal, game.theoreticalEV)) {
+          work.evStatus = 'ok';
+        } else {
+          work.evStatus = 'err';
+          allOk = false;
+          if (!hint) hint = `Check Game ${key}'s total EV: Add all three rows together.`;
+        }
+      });
+
+      const choiceOk = compareWork.selectedBetter === 'A';
+      compareWork.betterStatus = compareWork.selectedBetter ? (choiceOk ? 'ok' : 'err') : null;
+      if (!choiceOk) {
+        allOk = false;
+        if (!hint) hint = 'Compare the two EVs ($2.50 vs. $2.25)—which one gives the higher average payout?';
+      }
+
+      compareWork.solved = allOk;
+      renderCompareMathForm();
+
+      if (compareWork.solved) {
+        playResultSound(1);
+        updateCompareStatsAndChart();
+      } else {
+        playResultSound(-1);
+        const fbBox = document.getElementById('compareFeedbackBox');
+        fbBox.className = 'mt-4 rounded-xl border-2 border-amber-400 bg-amber-50 p-4 text-sm sm:text-base font-bold text-amber-950 animate-pop';
+        fbBox.innerHTML = `Keep going! <strong>Hint:</strong> ${hint}`;
+      }
+    }
+
+    // =========================================================================
+    // 10. UI DASHBOARD UPDATES & NAVIGATION
+    // =========================================================================
+    function renderTabs() {
+      const container = document.getElementById('gameTabs');
+      container.innerHTML = GAMES.map(g => {
+        const isActive = g.id === activeTabId;
+        const isSolved = g.isCompare ? compareWork.solved : studentWork[g.id].solved;
+        const activeClasses = isActive
+          ? 'bg-teal-600 text-white border-teal-700 shadow-sm'
+          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50';
+        const checkMark = isSolved ? ' ✓' : '';
+        return `
+          <button type="button" data-tab-id="${g.id}"
+            class="px-4 py-2 rounded-xl border font-extrabold text-sm sm:text-base whitespace-nowrap transition cursor-pointer ${activeClasses}">
+            ${g.tabLabel}${checkMark}
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeTabId = btn.getAttribute('data-tab-id');
+          renderTabs();
+          switchView();
+        });
+      });
+    }
+
+    function switchView() {
+      const singleView = document.getElementById('singleGameView');
+      const compareView = document.getElementById('compareGameView');
+
+      if (activeTabId === 'compare') {
+        singleView.classList.add('hidden');
+        compareView.classList.remove('hidden');
+        compareView.classList.add('flex');
+        renderWheelSvg(document.getElementById('wheelASvg'), COMPARE_GAMES.A.slices, simState.A.currentAngle);
+        renderWheelSvg(document.getElementById('wheelBSvg'), COMPARE_GAMES.B.slices, simState.B.currentAngle);
+        renderCompareMathForm();
+        updateCompareStatsAndChart();
+      } else {
+        compareView.classList.add('hidden');
+        compareView.classList.remove('flex');
+        singleView.classList.remove('hidden');
+
+        const game = GAMES.find(g => g.id === activeTabId);
+        const state = simState[game.id];
+
+        document.getElementById('singleTitle').textContent = game.title;
+        document.getElementById('singleSubtitle').textContent = game.subtitle;
+        document.getElementById('singleCostBadge').textContent = `Cost: ${formatCurrency(game.cost)}`;
+
+        if (state.spins === 0) {
+          const banner = document.getElementById('singleResultBanner');
+          banner.className = 'w-full mt-4 rounded-xl border-2 border-slate-200 bg-slate-50 px-4 py-3 text-center min-h-[68px] flex flex-col justify-center';
+          banner.innerHTML = `<span class="text-sm sm:text-base font-bold text-slate-500">Click <strong class="text-slate-800">Spin 1x</strong> or <strong class="text-slate-800">Spin 10x</strong> to gather data!</span>`;
+        }
+
+        renderWheelSvg(document.getElementById('singleWheelSvg'), game.slices, state.currentAngle);
+        renderStudentMathForm();
+        updateSingleStatsAndChart();
+      }
+    }
+
+    function updateSingleStatsAndChart() {
+      const game = GAMES.find(g => g.id === activeTabId);
+      if (!game || game.isCompare) return;
+      const state = simState[game.id];
+      const work = studentWork[game.id];
+
+      document.getElementById('statSpins').textContent = state.spins.toLocaleString();
+      document.getElementById('statCost').textContent = formatCurrency(game.cost);
+      document.getElementById('statTotalWon').textContent = formatCurrency(state.totalWon);
+
+      const avgPayoutEl = document.getElementById('statAvgPayout');
+      const avgNetEl = document.getElementById('statAvgNet');
+      const netCard = document.getElementById('statNetCard');
+
+      if (state.spins === 0) {
+        avgPayoutEl.textContent = '—';
+        avgNetEl.textContent = '—';
+        avgNetEl.className = 'mono text-2xl sm:text-3xl font-black text-slate-900 mt-1';
+        netCard.className = 'col-span-2 sm:col-span-1 bg-white rounded-2xl border-2 border-slate-200 p-3.5 shadow-sm';
+      } else {
+        const avgPayout = state.totalWon / state.spins;
+        const avgNet = avgPayout - game.cost;
+        avgPayoutEl.textContent = formatCurrency(avgPayout);
+        avgNetEl.textContent = formatSignedCurrency(avgNet);
+
+        if (avgNet > 0.004) {
+          avgNetEl.className = 'mono text-2xl sm:text-3xl font-black text-emerald-700 mt-1';
+          netCard.className = 'col-span-2 sm:col-span-1 bg-emerald-50/80 rounded-2xl border-2 border-emerald-400 p-3.5 shadow-sm';
+        } else if (avgNet < -0.004) {
+          avgNetEl.className = 'mono text-2xl sm:text-3xl font-black text-rose-700 mt-1';
+          netCard.className = 'col-span-2 sm:col-span-1 bg-rose-50/80 rounded-2xl border-2 border-rose-300 p-3.5 shadow-sm';
+        } else {
+          avgNetEl.className = 'mono text-2xl sm:text-3xl font-black text-amber-800 mt-1';
+          netCard.className = 'col-span-2 sm:col-span-1 bg-amber-50 rounded-2xl border-2 border-amber-300 p-3.5 shadow-sm';
+        }
+      }
+
+      const freqBody = document.getElementById('freqTableBody');
+      freqBody.innerHTML = game.slices.map((s, idx) => {
+        const count = state.counts[idx];
+        const actualPct = state.spins > 0 ? ((count / state.spins) * 100).toFixed(1) : '0.0';
+        const theoPct = (s.prob * 100).toFixed(1);
+        return `
+          <tr>
+            <td class="py-2.5 pr-3 flex items-center gap-2.5">
+              <span class="w-4 h-4 rounded border border-slate-400 inline-block flex-shrink-0" style="background:${s.color};"></span>
+              <span class="mono font-extrabold text-slate-900">${s.label}</span>
+            </td>
+            <td class="py-2.5 px-3 mono text-slate-600">${s.probText.split(' ')[0]} (${theoPct}%)</td>
+            <td class="py-2.5 px-3 mono font-bold text-slate-900">${count}</td>
+            <td class="py-2.5 pl-3">
+              <div class="flex items-center gap-2">
+                <div class="flex-grow h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+                  <div class="h-full rounded-full transition-all duration-300" style="width:${actualPct}%; background:${s.color};"></div>
+                </div>
+                <span class="mono text-xs sm:text-sm font-bold text-slate-800 w-14 text-right">${actualPct}%</span>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      // Show Theoretical EV line on chart once student solves the math
+      const chartLegendTheo = document.getElementById('chartLegendTheo');
+      if (work.solved) {
+        chartLegendTheo.classList.remove('hidden');
+        renderTabs(); // Add checkmark to completed tab
+      } else {
+        chartLegendTheo.classList.add('hidden');
+      }
+
+      const payouts = game.slices.map(s => s.payout);
+      const maxPayout = Math.max(...payouts, game.cost + 1);
+      const minPayout = Math.min(0, ...payouts);
+      const yMax = Math.ceil(Math.min(maxPayout, Math.max(game.cost * 2.2, game.theoreticalEV * 2.2)));
+      const yMin = minPayout < 0 ? Math.max(-4, minPayout) : 0;
+
+      drawConvergenceChart(
+        document.getElementById('convergenceCanvas'),
+        [
+          {
+            history: state.history,
+            lineColor: '#0D9488',
+            theoreticalEV: game.theoreticalEV,
+            theoColor: '#D97706'
+          }
+        ],
+        yMin,
+        yMax,
+        work.solved
+      );
+    }
+
+    function updateCompareStatsAndChart() {
+      ['A', 'B'].forEach(key => {
+        const game = COMPARE_GAMES[key];
+        const state = simState[key];
+        document.getElementById(`statSpins${key}`).textContent = state.spins.toLocaleString();
+
+        const avgEl = document.getElementById(`statAvg${key}`);
+        const netEl = document.getElementById(`statNet${key}`);
+        const boxEl = document.getElementById(`statNetBox${key}`);
+
+        if (state.spins === 0) {
+          avgEl.textContent = '—';
+          netEl.textContent = '—';
+          netEl.className = 'mono text-xl sm:text-2xl font-black text-slate-900';
+          boxEl.className = 'bg-slate-50 rounded-xl p-2.5 border border-slate-200';
+        } else {
+          const avg = state.totalWon / state.spins;
+          const net = avg - game.cost;
+          avgEl.textContent = formatCurrency(avg);
+          netEl.textContent = formatSignedCurrency(net);
+          if (net >= 0) {
+            netEl.className = 'mono text-xl sm:text-2xl font-black text-emerald-700';
+            boxEl.className = 'bg-emerald-50 rounded-xl p-2.5 border border-emerald-300';
+          } else {
+            netEl.className = 'mono text-xl sm:text-2xl font-black text-rose-700';
+            boxEl.className = 'bg-rose-50 rounded-xl p-2.5 border border-rose-300';
+          }
+        }
+      });
+
+      const dualLegend = document.getElementById('dualLegendTheo');
+      if (compareWork.solved) {
+        dualLegend.classList.remove('hidden');
+        renderTabs();
+      } else {
+        dualLegend.classList.add('hidden');
+      }
+
+      drawConvergenceChart(
+        document.getElementById('dualConvergenceCanvas'),
+        [
+          {
+            history: simState.A.history,
+            lineColor: '#0D9488',
+            theoreticalEV: COMPARE_GAMES.A.theoreticalEV,
+            theoColor: '#0F766E'
+          },
+          {
+            history: simState.B.history,
+            lineColor: '#2563EB',
+            theoreticalEV: COMPARE_GAMES.B.theoreticalEV,
+            theoColor: '#1D4ED8'
+          }
+        ],
+        0,
+        6,
+        compareWork.solved
+      );
+    }
+
+    // =========================================================================
+    // 11. EVENT LISTENERS & INITIALIZATION
+    // =========================================================================
+    document.getElementById('spin1Btn').addEventListener('click', spinSingleAnimated);
+    document.getElementById('spin10Btn').addEventListener('click', () => spinSingleBatch(10));
+    document.getElementById('spin100Btn').addEventListener('click', () => spinSingleBatch(100));
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      const game = GAMES.find(g => g.id === activeTabId);
+      if (!game || game.isCompare) return;
+      if (simState[game.id].isSpinning) return;
+      simState[game.id] = {
+        spins: 0,
+        totalWon: 0,
+        history: [],
+        counts: new Array(game.slices.length).fill(0),
+        currentAngle: 0,
+        isSpinning: false
+      };
+      switchView();
+    });
+
+    document.querySelectorAll('#decisionBtnGroup .decision-choice').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const game = GAMES.find(g => g.id === activeTabId);
+        if (!game || game.isCompare) return;
+        studentWork[game.id].selectedDecision = btn.getAttribute('data-decision');
+        studentWork[game.id].decisionStatus = null;
+        renderStudentMathForm();
+      });
+    });
+
+    document.getElementById('checkMathBtn').addEventListener('click', checkSingleStudentWork);
+    document.getElementById('clearMathBtn').addEventListener('click', () => {
+      const game = GAMES.find(g => g.id === activeTabId);
+      if (!game || game.isCompare) return;
+      studentWork[game.id] = {
+        rowInputs: new Array(game.slices.length).fill(''),
+        rowStatus: new Array(game.slices.length).fill(null),
+        evInput: '',
+        evStatus: null,
+        netInput: '',
+        netStatus: null,
+        selectedDecision: null,
+        decisionStatus: null,
+        solved: false
+      };
+      renderTabs();
+      renderStudentMathForm();
+      updateSingleStatsAndChart();
+    });
+
+    // Compare Mode Listeners
+    document.getElementById('spinBoth1Btn').addEventListener('click', spinCompareAnimated);
+    document.getElementById('spinBoth10Btn').addEventListener('click', () => spinCompareBatch(10));
+    document.getElementById('spinBoth100Btn').addEventListener('click', () => spinCompareBatch(100));
+
+    document.getElementById('resetBothBtn').addEventListener('click', () => {
+      if (simState.A.isSpinning || simState.B.isSpinning) return;
+      ['A', 'B'].forEach(key => {
+        simState[key] = {
+          spins: 0,
+          totalWon: 0,
+          history: [],
+          counts: new Array(COMPARE_GAMES[key].slices.length).fill(0),
+          currentAngle: 0,
+          isSpinning: false
+        };
+      });
+      document.getElementById('resultBannerA').textContent = 'Ready to spin Game A';
+      document.getElementById('resultBannerB').textContent = 'Ready to spin Game B';
+      switchView();
+    });
+
+    document.querySelectorAll('#compareChoiceGroup .compare-choice').forEach(btn => {
+      btn.addEventListener('click', () => {
+        compareWork.selectedBetter = btn.getAttribute('data-better');
+        compareWork.betterStatus = null;
+        renderCompareMathForm();
+      });
+    });
+
+    document.getElementById('checkCompareBtn').addEventListener('click', checkCompareStudentWork);
+    document.getElementById('clearCompareBtn').addEventListener('click', () => {
+      ['A', 'B'].forEach(key => {
+        studentWork[key] = {
+          rowInputs: new Array(COMPARE_GAMES[key].slices.length).fill(''),
+          rowStatus: new Array(COMPARE_GAMES[key].slices.length).fill(null),
+          evInput: '',
+          evStatus: null,
+          netInput: '',
+          netStatus: null,
+          selectedDecision: null,
+          decisionStatus: null,
+          solved: false
+        };
+      });
+      compareWork.selectedBetter = null;
+      compareWork.betterStatus = null;
+      compareWork.solved = false;
+      renderTabs();
+      renderCompareMathForm();
+      updateCompareStatsAndChart();
+    });
+
+    document.getElementById('soundToggleBtn').addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      document.getElementById('soundIcon').textContent = soundEnabled ? '🔊' : '🔇';
+      document.getElementById('soundText').textContent = soundEnabled ? 'Sound On' : 'Muted';
+    });
+
+    window.addEventListener('resize', () => {
+      if (activeTabId === 'compare') updateCompareStatsAndChart();
+      else updateSingleStatsAndChart();
+    });
+
+    renderTabs();
+    switchView();
+  </script>
+</body>
+</html>
