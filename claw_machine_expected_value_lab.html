@@ -1,0 +1,2583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Claw Machine Expected Value Lab — Student Edition</title>
+  <style>
+    :root {
+      --bg-page: #f8fafc;
+      --bg-card: #ffffff;
+      --border-card: #e2e8f0;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --indigo: #4f46e5;
+      --indigo-dark: #4338ca;
+      --indigo-soft: #eef2ff;
+      --amber: #f59e0b;
+      --amber-soft: #fffbeb;
+      --emerald: #10b981;
+      --emerald-dark: #059669;
+      --emerald-soft: #ecfdf5;
+      --rose: #f43f5e;
+      --rose-dark: #e11d48;
+      --rose-soft: #fff1f2;
+      --radius: 16px;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.45;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    /* HEADER */
+    header {
+      background: var(--bg-card);
+      border-bottom: 2px solid var(--border-card);
+      box-shadow: var(--shadow-sm);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .header-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--indigo), #6366f1);
+      color: #fff;
+      font-weight: 900;
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(79, 70, 229, 0.35);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+    }
+
+    .brand p {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 2px solid transparent;
+      border-radius: 12px;
+      padding: 9px 15px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.08s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      user-select: none;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-outline {
+      background: #f8fafc;
+      border-color: #cbd5e1;
+      color: #334155;
+    }
+
+    .btn-outline:hover:not(:disabled) {
+      background: #f1f5f9;
+      border-color: #94a3b8;
+    }
+
+    .btn-indigo {
+      background: var(--indigo);
+      color: #ffffff;
+      box-shadow: 0 2px 5px rgba(79, 70, 229, 0.28);
+    }
+
+    .btn-indigo:hover:not(:disabled) {
+      background: var(--indigo-dark);
+    }
+
+    .btn-emerald {
+      background: var(--emerald);
+      color: #ffffff;
+      box-shadow: 0 2px 5px rgba(16, 185, 129, 0.28);
+    }
+
+    .btn-emerald:hover:not(:disabled) {
+      background: var(--emerald-dark);
+    }
+
+    .btn-dark {
+      background: #1e293b;
+      color: #ffffff;
+    }
+
+    .btn-dark:hover:not(:disabled) {
+      background: #0f172a;
+    }
+
+    .btn-amber {
+      background: var(--amber);
+      color: #0f172a;
+    }
+
+    .btn-amber:hover:not(:disabled) {
+      background: #d97706;
+      color: #ffffff;
+    }
+
+    /* COLLAPSIBLE CUSTOMIZE PANEL */
+    .customize-drawer {
+      background: #f1f5f9;
+      border-top: 1px solid var(--border-card);
+      display: none;
+    }
+
+    .customize-drawer.open {
+      display: block;
+    }
+
+    .customize-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .preset-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .preset-label {
+      font-size: 0.8rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #475569;
+      margin-right: 4px;
+    }
+
+    .preset-chip {
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #1e293b;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .preset-chip:hover {
+      border-color: var(--indigo);
+      background: var(--indigo-soft);
+      color: var(--indigo-dark);
+    }
+
+    .preset-chip.active {
+      background: var(--indigo);
+      border-color: var(--indigo);
+      color: #ffffff;
+    }
+
+    .custom-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+
+    .field-box {
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .field-box label {
+      display: block;
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #475569;
+      margin-bottom: 4px;
+    }
+
+    .field-box input {
+      width: 100%;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-main);
+      outline: none;
+    }
+
+    .field-box input:focus {
+      border-color: var(--indigo);
+    }
+
+    .auto-prob-display {
+      font-size: 1rem;
+      font-weight: 800;
+      color: #0f172a;
+      padding: 6px 0;
+    }
+
+    .config-error {
+      color: var(--rose-dark);
+      font-size: 0.85rem;
+      font-weight: 700;
+      display: none;
+    }
+
+    /* MAIN TWO-COLUMN LAYOUT */
+    main {
+      max-width: 1360px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 22px 20px 40px;
+      display: grid;
+      grid-template-columns: 1.05fr 1.15fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    @media (max-width: 1024px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 2px solid var(--border-card);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .col-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .step-tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 3px 9px;
+      border-radius: 8px;
+      margin-bottom: 6px;
+    }
+
+    .step-tag-indigo {
+      background: var(--indigo-soft);
+      color: var(--indigo-dark);
+    }
+
+    .step-tag-amber {
+      background: var(--amber-soft);
+      color: #b45309;
+    }
+
+    .card-header-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .cost-pill {
+      background: var(--amber-soft);
+      border: 1.5px solid #fcd34d;
+      color: #92400e;
+      font-weight: 800;
+      font-size: 0.92rem;
+      padding: 5px 12px;
+      border-radius: 10px;
+    }
+
+    /* CLAW MACHINE CABINET WRAPPER */
+    .cabinet-shell {
+      background: linear-gradient(180deg, #312e81 0%, #1e1b4b 100%);
+      border: 4px solid #1e1b4b;
+      border-radius: 18px;
+      padding: 12px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .marquee-top {
+      background: linear-gradient(90deg, #4f46e5, #7c3aed, #4f46e5);
+      border: 2px solid #a5b4fc;
+      border-radius: 12px;
+      padding: 8px 14px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: inset 0 0 12px rgba(255, 255, 255, 0.25);
+    }
+
+    .marquee-lights {
+      display: flex;
+      gap: 6px;
+    }
+
+    .bulb {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #fde047;
+      box-shadow: 0 0 8px #facc15;
+      animation: blinkBulb 1.2s infinite alternate;
+    }
+
+    .bulb:nth-child(even) {
+      background: #34d399;
+      box-shadow: 0 0 8px #10b981;
+      animation-delay: 0.6s;
+    }
+
+    @keyframes blinkBulb {
+      0% { opacity: 0.45; transform: scale(0.9); }
+      100% { opacity: 1; transform: scale(1.1); }
+    }
+
+    .marquee-title {
+      font-weight: 900;
+      font-size: 1.15rem;
+      letter-spacing: 0.1em;
+      color: #ffffff;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
+      text-align: center;
+    }
+
+    .canvas-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 11;
+      background: #e0f2fe;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 3px solid #0f172a;
+    }
+
+    canvas#clawCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* AIMING & PLAY CONTROLS */
+    .aim-controls {
+      margin-top: 12px;
+      background: #1e1b4b;
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .aim-arrows {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .aim-hint {
+      color: #c7d2fe;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .result-banner {
+      margin-top: 12px;
+      border-radius: 12px;
+      border: 2px solid #cbd5e1;
+      background: #f8fafc;
+      padding: 11px 14px;
+      text-align: center;
+      font-weight: 800;
+      font-size: 0.98rem;
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+    }
+
+    .result-banner.win {
+      border-color: var(--emerald);
+      background: var(--emerald-soft);
+      color: #065f46;
+    }
+
+    .result-banner.jackpot {
+      border-color: var(--amber);
+      background: var(--amber-soft);
+      color: #92400e;
+    }
+
+    .result-banner.slip {
+      border-color: #fda4af;
+      background: var(--rose-soft);
+      color: #9f1239;
+    }
+
+    .sim-btn-grid {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    @media (max-width: 520px) {
+      .sim-btn-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    /* EXPERIMENTAL STATS GRID */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    @media (max-width: 540px) {
+      .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .stat-tile {
+      background: #f8fafc;
+      border: 1.5px solid var(--border-card);
+      border-radius: 12px;
+      padding: 11px 13px;
+    }
+
+    .stat-tile.highlight-indigo {
+      background: var(--indigo-soft);
+      border-color: #c7d2fe;
+    }
+
+    .stat-tile.positive {
+      background: var(--emerald-soft);
+      border-color: #6ee7b7;
+    }
+
+    .stat-tile.negative {
+      background: var(--rose-soft);
+      border-color: #fda4af;
+    }
+
+    .stat-label {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .stat-value {
+      font-size: 1.35rem;
+      font-weight: 800;
+      margin-top: 3px;
+      color: var(--text-main);
+    }
+
+    .stat-tile.positive .stat-value {
+      color: var(--emerald-dark);
+    }
+
+    .stat-tile.negative .stat-value {
+      color: var(--rose-dark);
+    }
+
+    /* CONVERGENCE CHART */
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .swatch-line {
+      width: 16px;
+      height: 3px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .swatch-dash-amber {
+      width: 16px;
+      height: 0;
+      border-top: 2.5px dashed var(--amber);
+      display: inline-block;
+    }
+
+    .swatch-dash-emerald {
+      width: 16px;
+      height: 0;
+      border-top: 2.5px dashed var(--emerald);
+      display: inline-block;
+    }
+
+    .chart-box {
+      width: 100%;
+      height: 225px;
+      margin-top: 8px;
+      position: relative;
+    }
+
+    canvas#chartCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* TABLES */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1.5px solid var(--border-card);
+      border-radius: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    th {
+      background: #f1f5f9;
+      font-size: 0.76rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #475569;
+      padding: 10px 12px;
+      border-bottom: 1.5px solid var(--border-card);
+    }
+
+    td {
+      padding: 10px 12px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      border-bottom: 1px solid #f1f5f9;
+      vertical-align: middle;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .progress-bar-bg {
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      flex: 1;
+      min-width: 60px;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    /* STEP 2: STUDENT MATH SOLVER */
+    .solver-card {
+      border-color: #c7d2fe;
+    }
+
+    .solver-desc {
+      font-size: 0.9rem;
+      color: #475569;
+      margin-bottom: 14px;
+    }
+
+    .math-input {
+      width: 96px;
+      padding: 7px 10px;
+      border: 2px solid #cbd5e1;
+      border-radius: 9px;
+      font-size: 0.95rem;
+      font-weight: 800;
+      text-align: right;
+      color: var(--text-main);
+      background: #ffffff;
+      outline: none;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+
+    .math-input:focus {
+      border-color: var(--indigo);
+    }
+
+    .math-input.ok {
+      border-color: var(--emerald);
+      background: var(--emerald-soft);
+      color: #065f46;
+    }
+
+    .math-input.err {
+      border-color: var(--rose);
+      background: var(--rose-soft);
+      color: #9f1239;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      font-weight: 900;
+      font-size: 0.85rem;
+    }
+
+    .status-ok {
+      background: #d1fae5;
+      color: #065f46;
+    }
+
+    .status-err {
+      background: #ffe4e6;
+      color: #9f1239;
+    }
+
+    .status-neutral {
+      color: #cbd5e1;
+    }
+
+    .summary-row-ev {
+      background: #eef2ff;
+    }
+
+    .summary-row-net {
+      background: #fffbeb;
+    }
+
+    .decision-box {
+      margin-top: 16px;
+      background: #f8fafc;
+      border: 1.5px solid var(--border-card);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .decision-prompt {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 10px;
+    }
+
+    .decision-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    @media (max-width: 600px) {
+      .decision-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .decision-card {
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-radius: 11px;
+      padding: 10px 10px;
+      text-align: center;
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: #1e293b;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .decision-card:hover {
+      background: #f1f5f9;
+      border-color: #94a3b8;
+    }
+
+    .decision-card.selected {
+      background: var(--indigo-soft);
+      border-color: var(--indigo);
+      color: var(--indigo-dark);
+    }
+
+    .decision-card.selected-ok {
+      background: var(--emerald-soft);
+      border-color: var(--emerald);
+      color: #065f46;
+    }
+
+    .decision-card.selected-err {
+      background: var(--rose-soft);
+      border-color: var(--rose);
+      color: #9f1239;
+    }
+
+    .solver-actions {
+      margin-top: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .feedback-banner {
+      margin-top: 14px;
+      border-radius: 12px;
+      border: 2px solid transparent;
+      padding: 14px 16px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      display: none;
+    }
+
+    .feedback-banner.show {
+      display: block;
+    }
+
+    .feedback-banner.hint {
+      background: var(--amber-soft);
+      border-color: var(--amber);
+      color: #78350f;
+    }
+
+    .feedback-banner.success {
+      background: var(--emerald-soft);
+      border-color: var(--emerald);
+      color: #064e3b;
+    }
+
+    .badge-status {
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      border: 1.5px solid #cbd5e1;
+      color: #475569;
+    }
+
+    .badge-status.solved {
+      background: var(--emerald-soft);
+      border-color: var(--emerald);
+      color: #065f46;
+    }
+
+    .outcome-dot {
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      margin-right: 7px;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP HEADER BAR -->
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">🕹️</div>
+        <div>
+          <h1>Claw Machine Expected Value Lab</h1>
+          <p>Step 1: Play &amp; Collect Data &nbsp;·&nbsp; Step 2: Calculate Theoretical EV &amp; Compare</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="toggleCustomizeBtn" type="button" class="btn btn-outline">
+          ⚙️ Customize Game Values
+        </button>
+        <button id="soundToggleBtn" type="button" class="btn btn-outline" title="Toggle Arcade Sound Effects">
+          <span id="soundIcon">🔊</span>
+          <span id="soundLabel">Sound On</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- COLLAPSIBLE CUSTOMIZE GAME VALUES DRAWER -->
+    <div id="customizeDrawer" class="customize-drawer">
+      <div class="customize-inner">
+        <div class="preset-bar">
+          <span class="preset-label">Presets:</span>
+          <button type="button" class="preset-chip active" data-preset="standard">
+            Arcade Standard ($2 Play: $0 @ 75%, $4 @ 20%, $12 @ 5%)
+          </button>
+          <button type="button" class="preset-chip" data-preset="dollar">
+            Dollar Claw ($1 Play: $0 @ 88%, $5 @ 10%, $10 @ 2%)
+          </button>
+          <button type="button" class="preset-chip" data-preset="carnival">
+            Carnival Deluxe ($5 Play: $0 @ 70%, $8 @ 24%, $25 @ 6%)
+          </button>
+        </div>
+
+        <div class="custom-grid">
+          <div class="field-box">
+            <label for="cfgCost">Cost per Play ($)</label>
+            <input type="number" id="cfgCost" step="0.25" min="0" value="2.00" class="mono" />
+          </div>
+          <div class="field-box">
+            <label for="cfgSmallVal">Small Plush Value ($)</label>
+            <input type="number" id="cfgSmallVal" step="0.50" min="0" value="4.00" class="mono" />
+          </div>
+          <div class="field-box">
+            <label for="cfgSmallProb">Small Plush Prob (%)</label>
+            <input type="number" id="cfgSmallProb" step="1" min="0" max="100" value="20" class="mono" />
+          </div>
+          <div class="field-box">
+            <label for="cfgJumboVal">Jumbo Plush Value ($)</label>
+            <input type="number" id="cfgJumboVal" step="1" min="0" value="12.00" class="mono" />
+          </div>
+          <div class="field-box">
+            <label for="cfgJumboProb">Jumbo Plush Prob (%)</label>
+            <input type="number" id="cfgJumboProb" step="1" min="0" max="100" value="5" class="mono" />
+          </div>
+          <div class="field-box">
+            <label>No Prize ($0) Auto-Prob</label>
+            <div id="cfgNoPrizeDisplay" class="auto-prob-display mono">75% (0.75)</div>
+          </div>
+          <div>
+            <button id="applyConfigBtn" type="button" class="btn btn-indigo" style="width: 100%; height: 100%;">
+              Apply &amp; Reset Lab
+            </button>
+          </div>
+        </div>
+        <div id="configErrorMsg" class="config-error">
+          Probabilities must be between 0% and 100%, and Small + Jumbo probability cannot exceed 100%.
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main>
+    <!-- LEFT COLUMN: STEP 1 ARCADE CLAW MACHINE & EXPERIMENTAL DATA -->
+    <div class="col-stack">
+      <section class="card">
+        <div class="card-header-row">
+          <div>
+            <span class="step-tag step-tag-indigo">Step 1 · Experimental Trials</span>
+            <h2 class="card-title">Arcade Claw Machine</h2>
+          </div>
+          <span id="costBadge" class="cost-pill mono">Cost: $2.00 / Play</span>
+        </div>
+
+        <!-- ARCADE CABINET -->
+        <div class="cabinet-shell">
+          <div class="marquee-top">
+            <div class="marquee-lights" aria-hidden="true">
+              <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+            </div>
+            <div class="marquee-title">CLAW MACHINE</div>
+            <div class="marquee-lights" aria-hidden="true">
+              <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+            </div>
+          </div>
+
+          <div class="canvas-frame">
+            <canvas id="clawCanvas"></canvas>
+          </div>
+
+          <!-- AIMING BAR -->
+          <div class="aim-controls">
+            <div class="aim-arrows">
+              <button id="moveLeftBtn" type="button" class="btn btn-outline" style="padding: 7px 13px;" title="Move Claw Left (Left Arrow)">
+                ◀ Left
+              </button>
+              <button id="moveRightBtn" type="button" class="btn btn-outline" style="padding: 7px 13px;" title="Move Claw Right (Right Arrow)">
+                Right ▶
+              </button>
+            </div>
+            <span class="aim-hint">Keys: ◀ / ▶ to Aim · Space to Drop</span>
+          </div>
+        </div>
+
+        <!-- LIVE OUTCOME BANNER -->
+        <div id="resultBanner" class="result-banner">
+          Aim the claw and click <strong style="margin: 0 5px;">Play 1x</strong> to drop!
+        </div>
+
+        <!-- SIMULATION BUTTONS -->
+        <div class="sim-btn-grid">
+          <button id="play1Btn" type="button" class="btn btn-indigo">
+            Play 1x
+          </button>
+          <button id="play10Btn" type="button" class="btn btn-dark">
+            Play 10x
+          </button>
+          <button id="play100Btn" type="button" class="btn btn-dark">
+            Play 100x
+          </button>
+          <button id="resetSimBtn" type="button" class="btn btn-outline">
+            Reset
+          </button>
+        </div>
+      </section>
+
+      <!-- LIVE EXPERIMENTAL STATS GRID -->
+      <section class="card">
+        <div class="card-header-row" style="margin-bottom: 10px;">
+          <h3 class="card-title" style="font-size: 1.1rem;">Live Experimental Scoreboard</h3>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-tile">
+            <div class="stat-label">Total Plays</div>
+            <div id="statPlays" class="stat-value mono">0</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-label">Cost / Play</div>
+            <div id="statCost" class="stat-value mono">$2.00</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-label">Total Spent</div>
+            <div id="statSpent" class="stat-value mono">$0.00</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-label">Total Won</div>
+            <div id="statWon" class="stat-value mono">$0.00</div>
+          </div>
+          <div class="stat-tile highlight-indigo">
+            <div class="stat-label">Avg Payout / Play</div>
+            <div id="statAvgPayout" class="stat-value mono">—</div>
+          </div>
+          <div id="statNetTile" class="stat-tile">
+            <div class="stat-label">Net Gain/Loss / Play</div>
+            <div id="statNetPerPlay" class="stat-value mono">—</div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- RIGHT COLUMN: STEP 2 STUDENT MATH SOLVER, CONVERGENCE GRAPH & FREQUENCY TABLE -->
+    <div class="col-stack">
+      <!-- STEP 2: STUDENT GUIDED MATH SOLVER -->
+      <section class="card solver-card">
+        <div class="card-header-row">
+          <div>
+            <span class="step-tag step-tag-amber">Step 2 · Guided Math Solver</span>
+            <h2 class="card-title">Calculate Theoretical Expected Value</h2>
+          </div>
+          <span id="solverStatusBadge" class="badge-status">In Progress</span>
+        </div>
+
+        <p class="solver-desc">
+          Multiply <strong>Payout × Probability</strong> for each outcome, sum the products to find <strong>Theoretical EV</strong>, then subtract the entry cost (<strong id="solverCostText" class="mono">$2.00</strong>) to find <strong>Net EV</strong>.
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Outcome</th>
+                <th>Payout ($)</th>
+                <th style="text-align:center;">×</th>
+                <th>Probability</th>
+                <th style="text-align:center;">=</th>
+                <th>Value × P ($)</th>
+                <th style="text-align:center;">Status</th>
+              </tr>
+            </thead>
+            <tbody id="solverTableBody">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <div class="decision-box">
+          <div class="decision-prompt">
+            Based on your math, should you play this game in the long run?
+          </div>
+          <div class="decision-grid" id="decisionGroup">
+            <button type="button" class="decision-card" data-choice="play">
+              Play (EV &gt; Cost)
+            </button>
+            <button type="button" class="decision-card" data-choice="fair">
+              Fair Game (EV = Cost)
+            </button>
+            <button type="button" class="decision-card" data-choice="dont_play">
+              Don't Play (EV &lt; Cost)
+            </button>
+          </div>
+        </div>
+
+        <div class="solver-actions">
+          <button id="checkWorkBtn" type="button" class="btn btn-indigo">
+            Check My Work
+          </button>
+          <button id="clearMathBtn" type="button" class="btn btn-outline">
+            Clear Inputs
+          </button>
+        </div>
+
+        <div id="solverFeedback" class="feedback-banner"></div>
+      </section>
+
+      <!-- CONVERGENCE GRAPH -->
+      <section class="card">
+        <div class="card-header-row" style="margin-bottom: 4px;">
+          <div>
+            <h3 class="card-title" style="font-size: 1.1rem;">Long-Run Average Convergence</h3>
+            <p style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">
+              Watch how your average payout per play compares to the ticket cost
+            </p>
+          </div>
+          <div class="chart-legend">
+            <span class="legend-item" style="color: var(--indigo-dark);">
+              <span class="swatch-line" style="background: var(--indigo);"></span> Running Avg
+            </span>
+            <span class="legend-item" style="color: #b45309;">
+              <span class="swatch-dash-amber"></span> Cost / Play
+            </span>
+            <span id="legendEvItem" class="legend-item" style="color: var(--emerald-dark); display: none;">
+              <span class="swatch-dash-emerald"></span> Theoretical EV
+            </span>
+          </div>
+        </div>
+
+        <div class="chart-box">
+          <canvas id="chartCanvas"></canvas>
+        </div>
+      </section>
+
+      <!-- OUTCOME FREQUENCY TABLE -->
+      <section class="card">
+        <div class="card-header-row" style="margin-bottom: 10px;">
+          <h3 class="card-title" style="font-size: 1.1rem;">Outcome Frequency Breakdown</h3>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Outcome</th>
+                <th>Payout</th>
+                <th>Theoretical %</th>
+                <th>Plays Hit</th>
+                <th style="width: 34%;">Actual %</th>
+              </tr>
+            </thead>
+            <tbody id="freqTableBody">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. CONFIGURATION & PRESETS
+    // =========================================================================
+    const PRESETS = {
+      standard: { cost: 2.00, smallVal: 4.00, smallProbPct: 20, jumboVal: 12.00, jumboProbPct: 5 },
+      dollar:   { cost: 1.00, smallVal: 5.00, smallProbPct: 10, jumboVal: 10.00, jumboProbPct: 2 },
+      carnival: { cost: 5.00, smallVal: 8.00, smallProbPct: 24, jumboVal: 25.00, jumboProbPct: 6 }
+    };
+
+    let gameConfig = {
+      cost: 2.00,
+      outcomes: [
+        { id: 'none',  name: 'No Prize',    payout: 0.00,  prob: 0.75, color: '#94a3b8' },
+        { id: 'small', name: 'Small Plush', payout: 4.00,  prob: 0.20, color: '#4f46e5' },
+        { id: 'jumbo', name: 'Jumbo Plush', payout: 12.00, prob: 0.05, color: '#f59e0b' }
+      ],
+      theoreticalEV: 1.40,
+      netEV: -0.60,
+      correctDecision: 'dont_play'
+    };
+
+    // Simulation State
+    let sim = {
+      plays: 0,
+      totalSpent: 0,
+      totalWon: 0,
+      counts: [0, 0, 0],
+      history: [],
+      isBusy: false
+    };
+
+    // Student Solver State
+    let solver = {
+      rowInputs: ['', '', ''],
+      rowStatus: [null, null, null],
+      evInput: '',
+      evStatus: null,
+      netInput: '',
+      netStatus: null,
+      choice: null,
+      choiceStatus: null,
+      solved: false
+    };
+
+    // =========================================================================
+    // 2. WEB AUDIO API ARCADE SOUND SYNTHESIZER
+    // =========================================================================
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function getAudioContext() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playMotorBlip(freq = 210, dur = 0.045) {
+      if (!soundEnabled) return;
+      try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.75, ctx.currentTime + dur);
+        gain.gain.setValueAtTime(0.06, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + dur + 0.01);
+      } catch (e) {}
+    }
+
+    function playGrabClick() {
+      if (!soundEnabled) return;
+      try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(340, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(140, ctx.currentTime + 0.07);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.07);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.08);
+      } catch (e) {}
+    }
+
+    function playSlipSound() {
+      if (!soundEnabled) return;
+      try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.exponentialRampToValueAtTime(115, now + 0.24);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.26);
+      } catch (e) {}
+    }
+
+    function playWinChime(isJackpot = false) {
+      if (!soundEnabled) return;
+      try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const notes = isJackpot ? [523.25, 659.25, 783.99, 1046.5] : [523.25, 659.25, 783.99];
+        notes.forEach((f, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, now + idx * 0.075);
+          gain.gain.setValueAtTime(0.11, now + idx * 0.075);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.075 + 0.22);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + idx * 0.075);
+          osc.stop(now + idx * 0.075 + 0.24);
+        });
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 3. FORMATTING & MATH HELPERS
+    // =========================================================================
+    function fmtMoney(val) {
+      const abs = Math.abs(val).toFixed(2);
+      return val < -0.0001 ? `-$${abs}` : `$${abs}`;
+    }
+
+    function fmtSignedMoney(val) {
+      const abs = Math.abs(val).toFixed(2);
+      if (val > 0.004) return `+$${abs}`;
+      if (val < -0.004) return `-$${abs}`;
+      return `$0.00`;
+    }
+
+    function toReducedFraction(pct) {
+      const num = Math.round(pct);
+      const den = 100;
+      const gcd = (a, b) => (b === 0 ? a : gcd(b, a % b));
+      const d = gcd(num, den);
+      return `${num / d}/${den / d}`;
+    }
+
+    function parseNum(str) {
+      if (typeof str !== 'string') return NaN;
+      const cleaned = str.trim().replace(/\$/g, '').replace(/\+/g, '').replace(/−/g, '-').replace(/\s+/g, '');
+      if (cleaned === '' || cleaned === '-') return NaN;
+      return Number(cleaned);
+    }
+
+    function withinTolerance(a, b) {
+      if (Number.isNaN(a)) return false;
+      return Math.abs(a - b) <= 0.015;
+    }
+
+    function rollOutcomeIndex() {
+      const r = Math.random();
+      let acc = 0;
+      for (let i = 0; i < gameConfig.outcomes.length; i++) {
+        acc += gameConfig.outcomes[i].prob;
+        if (r <= acc) return i;
+      }
+      return 0;
+    }
+
+    // =========================================================================
+    // 4. HTML5 CANVAS ARCADE CLAW MACHINE & PHYSICS ANIMATION
+    // =========================================================================
+    const clawCanvas = document.getElementById('clawCanvas');
+    const clawCtx = clawCanvas.getContext('2d');
+
+    // Logical canvas coordinate space (640 x 440)
+    const CW = 640;
+    const CH = 440;
+    const RAIL_Y = 34;
+    const FLOOR_Y = 398;
+    const CHUTE_X = 24;
+    const CHUTE_W = 104;
+    const CHUTE_TOP_Y = 278;
+    const MIN_CLAW_X = 165;
+    const MAX_CLAW_X = 585;
+
+    let clawState = {
+      x: 360,
+      y: 72,
+      openAngle: 0.42, // radians open
+      phase: 'idle',   // idle | moveToTarget | lower | grab | lift | slipDrop | carryToChute | release | returnHome
+      targetX: 360,
+      targetY: 315,
+      outcomeIdx: 0,
+      grabbedPlush: null,
+      fallingPlush: null,
+      particles: [],
+      shakeTimer: 0
+    };
+
+    let plushPile = [];
+
+    function initPlushPile() {
+      plushPile = [];
+      const types = [
+        { kind: 'bear',  tier: 'small', color: '#a16207', accent: '#fde68a', r: 24 },
+        { kind: 'duck',  tier: 'small', color: '#facc15', accent: '#fb923c', r: 22 },
+        { kind: 'star',  tier: 'small', color: '#3b82f6', accent: '#93c5fd', r: 23 },
+        { kind: 'bear',  tier: 'small', color: '#ec4899', accent: '#fbcfe8', r: 23 },
+        { kind: 'duck',  tier: 'small', color: '#10b981', accent: '#a7f3d0', r: 22 },
+        { kind: 'star',  tier: 'small', color: '#8b5cf6', accent: '#ddd6fe', r: 23 },
+        { kind: 'jumbo', tier: 'jumbo', color: '#f59e0b', accent: '#fef08a', r: 31 },
+        { kind: 'jumbo', tier: 'jumbo', color: '#f59e0b', accent: '#fef08a', r: 31 }
+      ];
+
+      // Create two layered rows of plushies in the display pit (x: 155 .. 600)
+      const positions = [
+        { x: 185, y: 372, t: 0 },
+        { x: 245, y: 374, t: 1 },
+        { x: 308, y: 370, t: 6 }, // Jumbo
+        { x: 374, y: 374, t: 2 },
+        { x: 436, y: 372, t: 3 },
+        { x: 498, y: 370, t: 7 }, // Jumbo
+        { x: 562, y: 374, t: 4 },
+        // Upper layer
+        { x: 215, y: 334, t: 5 },
+        { x: 278, y: 336, t: 1 },
+        { x: 342, y: 332, t: 0 },
+        { x: 406, y: 335, t: 2 },
+        { x: 468, y: 334, t: 4 },
+        { x: 532, y: 336, t: 3 }
+      ];
+
+      positions.forEach((p, idx) => {
+        const spec = types[p.t];
+        plushPile.push({
+          id: idx,
+          x: p.x,
+          y: p.y,
+          homeX: p.x,
+          homeY: p.y,
+          rot: ((idx % 5) - 2) * 0.14,
+          ...spec
+        });
+      });
+    }
+
+    function drawPlushItem(ctx, item, x, y, rot = 0) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+
+      if (item.kind === 'jumbo') {
+        // Glowing golden Jumbo Crown/Unicorn Plush
+        ctx.shadowColor = 'rgba(245, 158, 11, 0.65)';
+        ctx.shadowBlur = 14;
+        ctx.fillStyle = item.color;
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 2, item.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        // Golden Crown on top
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.moveTo(-14, -18);
+        ctx.lineTo(-10, -32);
+        ctx.lineTo(0, -22);
+        ctx.lineTo(10, -32);
+        ctx.lineTo(14, -18);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Cute eyes & star badge
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(-9, -2, 3, 0, Math.PI * 2);
+        ctx.arc(9, -2, 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('JUMBO', 0, 14);
+      } else if (item.kind === 'bear') {
+        ctx.fillStyle = item.color;
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2;
+        // Ears
+        ctx.beginPath();
+        ctx.arc(-15, -17, 8, 0, Math.PI * 2);
+        ctx.arc(15, -17, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Head
+        ctx.beginPath();
+        ctx.arc(0, 0, item.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Muzzle
+        ctx.fillStyle = item.accent;
+        ctx.beginPath();
+        ctx.ellipse(0, 6, 10, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Eyes & nose
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(-8, -4, 2.5, 0, Math.PI * 2);
+        ctx.arc(8, -4, 2.5, 0, Math.PI * 2);
+        ctx.arc(0, 4, 3, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (item.kind === 'duck') {
+        ctx.fillStyle = item.color;
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 2, item.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Beak
+        ctx.fillStyle = item.accent;
+        ctx.beginPath();
+        ctx.ellipse(0, 6, 9, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Eyes
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(-7, -5, 2.5, 0, Math.PI * 2);
+        ctx.arc(7, -5, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Star plush
+        ctx.fillStyle = item.color;
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const rad = i % 2 === 0 ? item.r + 3 : item.r * 0.52;
+          const a = (i * Math.PI) / 5 - Math.PI / 2;
+          const sx = Math.cos(a) * rad;
+          const sy = Math.sin(a) * rad;
+          if (i === 0) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(-5, -2, 2.2, 0, Math.PI * 2);
+        ctx.arc(5, -2, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    function spawnParticles(x, y, color) {
+      for (let i = 0; i < 24; i++) {
+        const angle = (Math.PI * 2 * i) / 24 + Math.random() * 0.2;
+        const speed = 1.8 + Math.random() * 3.5;
+        clawState.particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 1.5,
+          life: 1.0,
+          color: i % 2 === 0 ? color : '#fde047'
+        });
+      }
+    }
+
+    function drawClawScene() {
+      const ctx = clawCtx;
+      ctx.clearRect(0, 0, CW, CH);
+
+      // Background arcade interior gradient
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, CH);
+      bgGrad.addColorStop(0, '#e0e7ff');
+      bgGrad.addColorStop(0.7, '#f8fafc');
+      bgGrad.addColorStop(1, '#cbd5e1');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, CW, CH);
+
+      // Subtle decorative arcade grid lines on back glass
+      ctx.strokeStyle = 'rgba(99, 102, 241, 0.12)';
+      ctx.lineWidth = 1;
+      for (let gx = 40; gx < CW; gx += 40) {
+        ctx.beginPath();
+        ctx.moveTo(gx, 0);
+        ctx.lineTo(gx, CH);
+        ctx.stroke();
+      }
+      for (let gy = 40; gy < CH; gy += 40) {
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        ctx.lineTo(CW, gy);
+        ctx.stroke();
+      }
+
+      // Floor deck
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(0, FLOOR_Y, CW, CH - FLOOR_Y);
+
+      // Prize Drop Chute (Bottom-Left)
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(CHUTE_X, CHUTE_TOP_Y, CHUTE_W, FLOOR_Y - CHUTE_TOP_Y);
+      ctx.strokeStyle = '#6366f1';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(CHUTE_X, CHUTE_TOP_Y, CHUTE_W, FLOOR_Y - CHUTE_TOP_Y);
+
+      ctx.fillStyle = '#a5b4fc';
+      ctx.font = '800 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('PRIZE', CHUTE_X + CHUTE_W / 2, CHUTE_TOP_Y + 24);
+      ctx.fillText('CHUTE', CHUTE_X + CHUTE_W / 2, CHUTE_TOP_Y + 38);
+
+      // Draw stationary plush pile
+      plushPile.forEach(item => {
+        if (clawState.grabbedPlush && clawState.grabbedPlush.id === item.id) return;
+        drawPlushItem(ctx, item, item.x, item.y, item.rot);
+      });
+
+      // Draw grabbed plush attached to claw
+      if (clawState.grabbedPlush) {
+        const wobble = clawState.phase === 'lift' && clawState.outcomeIdx === 0
+          ? Math.sin(performance.now() * 0.05) * 0.18
+          : 0;
+        drawPlushItem(ctx, clawState.grabbedPlush, clawState.x, clawState.y + 34, wobble);
+      }
+
+      // Draw falling plush (on slip or chute drop)
+      if (clawState.fallingPlush) {
+        drawPlushItem(
+          ctx,
+          clawState.fallingPlush.item,
+          clawState.fallingPlush.x,
+          clawState.fallingPlush.y,
+          clawState.fallingPlush.rot
+        );
+      }
+
+      // Overhead Steel Gantry Rail
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(16, RAIL_Y - 6, CW - 32, 12);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(16, RAIL_Y - 3, CW - 32, 4);
+
+      // Steel Cable from Trolley to Claw Hub
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(clawState.x, RAIL_Y + 6);
+      ctx.lineTo(clawState.x, clawState.y);
+      ctx.stroke();
+
+      // Trolley Carriage on Rail
+      ctx.fillStyle = '#4f46e5';
+      ctx.strokeStyle = '#1e1b4b';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(clawState.x - 24, RAIL_Y - 14, 48, 26, 7);
+      ctx.fill();
+      ctx.stroke();
+
+      // Mechanical 3-Pronged Claw Assembly
+      ctx.save();
+      ctx.translate(clawState.x, clawState.y);
+
+      // Left Prong
+      ctx.save();
+      ctx.rotate(clawState.openAngle);
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-6, 4);
+      ctx.lineTo(-22, 22);
+      ctx.lineTo(-10, 40);
+      ctx.stroke();
+      ctx.restore();
+
+      // Right Prong
+      ctx.save();
+      ctx.rotate(-clawState.openAngle);
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(6, 4);
+      ctx.lineTo(22, 22);
+      ctx.lineTo(10, 40);
+      ctx.stroke();
+      ctx.restore();
+
+      // Center Prong
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(0, 4);
+      ctx.lineTo(0, 34);
+      ctx.stroke();
+
+      // Claw Hub
+      ctx.fillStyle = '#f59e0b';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.restore();
+
+      // Celebratory Particles
+      clawState.particles.forEach(p => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // Subtle Glass Reflection Diagonal Sheen
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(180, 0);
+      ctx.lineTo(60, CH);
+      ctx.lineTo(0, CH);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function selectPlushForOutcome(outcomeIdx, aimX) {
+      if (outcomeIdx === 2) {
+        // Pick a Jumbo plush
+        const jumbos = plushPile.filter(p => p.tier === 'jumbo');
+        return jumbos.reduce((best, cur) =>
+          Math.abs(cur.x - aimX) < Math.abs(best.x - aimX) ? cur : best, jumbos[0]);
+      }
+      if (outcomeIdx === 1) {
+        // Pick closest Small plush
+        const smalls = plushPile.filter(p => p.tier === 'small');
+        return smalls.reduce((best, cur) =>
+          Math.abs(cur.x - aimX) < Math.abs(best.x - aimX) ? cur : best, smalls[0]);
+      }
+      // Outcome 0 (No Prize): 65% chance to grab a plush and slip partway up, 35% empty air grab
+      if (Math.random() < 0.65) {
+        return plushPile.reduce((best, cur) =>
+          Math.abs(cur.x - aimX) < Math.abs(best.x - aimX) ? cur : best, plushPile[0]);
+      }
+      return null;
+    }
+
+    function recordPlayOutcome(outcomeIdx) {
+      const outcome = gameConfig.outcomes[outcomeIdx];
+      sim.plays += 1;
+      sim.totalSpent += gameConfig.cost;
+      sim.totalWon += outcome.payout;
+      sim.counts[outcomeIdx] += 1;
+      sim.history.push(sim.totalWon / sim.plays);
+      return outcome;
+    }
+
+    function updateResultBannerForOutcome(outcomeIdx) {
+      const banner = document.getElementById('resultBanner');
+      const outcome = gameConfig.outcomes[outcomeIdx];
+      if (outcomeIdx === 2) {
+        banner.className = 'result-banner jackpot';
+        banner.innerHTML = `👑 JACKPOT! ${outcome.name} <span class="mono" style="margin-left:6px;">+${fmtMoney(outcome.payout)}</span>`;
+      } else if (outcomeIdx === 1) {
+        banner.className = 'result-banner win';
+        banner.innerHTML = `🎉 WIN! ${outcome.name} <span class="mono" style="margin-left:6px;">+${fmtMoney(outcome.payout)}</span>`;
+      } else {
+        banner.className = 'result-banner slip';
+        banner.innerHTML = `😬 SLIP! Won <span class="mono" style="margin-left:6px;">$0.00</span>`;
+      }
+    }
+
+    function startAnimatedDrop() {
+      if (sim.isBusy) return;
+      sim.isBusy = true;
+      setControlButtonsDisabled(true);
+
+      const outcomeIdx = rollOutcomeIndex();
+      const chosenPlush = selectPlushForOutcome(outcomeIdx, clawState.x);
+
+      clawState.outcomeIdx = outcomeIdx;
+      clawState.targetX = chosenPlush ? chosenPlush.homeX : clawState.x;
+      clawState.targetY = chosenPlush ? chosenPlush.homeY - 26 : 315;
+      clawState.grabbedPlush = null;
+      clawState.fallingPlush = null;
+      clawState.openAngle = 0.45;
+      clawState.phase = 'moveToTarget';
+
+      const banner = document.getElementById('resultBanner');
+      banner.className = 'result-banner';
+      banner.textContent = 'Dropping claw...';
+    }
+
+    function startRapid10Animation() {
+      if (sim.isBusy) return;
+      sim.isBusy = true;
+      setControlButtonsDisabled(true);
+
+      let step = 0;
+      const totalSteps = 10;
+      const banner = document.getElementById('resultBanner');
+      banner.className = 'result-banner';
+      banner.textContent = 'Simulating 10 rapid claw drops...';
+
+      function runNextMiniDrop() {
+        if (step >= totalSteps) {
+          clawState.x = 360;
+          clawState.y = 72;
+          clawState.openAngle = 0.42;
+          sim.isBusy = false;
+          setControlButtonsDisabled(false);
+          return;
+        }
+
+        const idx = rollOutcomeIndex();
+        const aimX = MIN_CLAW_X + ((step + 0.5) / totalSteps) * (MAX_CLAW_X - MIN_CLAW_X);
+        clawState.x = aimX;
+        clawState.y = 260;
+        clawState.openAngle = 0.14;
+        playMotorBlip(260 + step * 18, 0.035);
+
+        const out = recordPlayOutcome(idx);
+        if (idx > 0) {
+          spawnParticles(aimX, 250, out.color);
+          playWinChime(idx === 2);
+        }
+        updateResultBannerForOutcome(idx);
+        refreshDashboard();
+
+        step++;
+        setTimeout(() => {
+          clawState.y = 95;
+          clawState.openAngle = 0.42;
+          setTimeout(runNextMiniDrop, 75);
+        }, 85);
+      }
+
+      runNextMiniDrop();
+    }
+
+    function runInstant100() {
+      if (sim.isBusy) return;
+      let lastIdx = 0;
+      for (let i = 0; i < 100; i++) {
+        lastIdx = rollOutcomeIndex();
+        recordPlayOutcome(lastIdx);
+      }
+      playGrabClick();
+      const banner = document.getElementById('resultBanner');
+      banner.className = 'result-banner';
+      banner.innerHTML = `⚡ Simulated <strong class="mono" style="margin:0 5px;">100 plays</strong>! Last outcome: <strong style="margin-left:5px;">${gameConfig.outcomes[lastIdx].name} (${fmtMoney(gameConfig.outcomes[lastIdx].payout)})</strong>`;
+      refreshDashboard();
+    }
+
+    // Main 60fps animation loop for Claw Machine
+    let lastFrameTime = performance.now();
+    function animationLoop(now) {
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+
+      // Update particles
+      for (let i = clawState.particles.length - 1; i >= 0; i--) {
+        const p = clawState.particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.12;
+        p.life -= dt * 1.4;
+        if (p.life <= 0) clawState.particles.splice(i, 1);
+      }
+
+      // Update falling plush animation
+      if (clawState.fallingPlush) {
+        const fp = clawState.fallingPlush;
+        fp.vy += 580 * dt;
+        fp.y += fp.vy * dt;
+        fp.rot += fp.vRot * dt;
+        if (fp.y >= fp.stopY) {
+          clawState.fallingPlush = null;
+        }
+      }
+
+      // State machine for full Play 1x animation
+      if (clawState.phase === 'moveToTarget') {
+        const dx = clawState.targetX - clawState.x;
+        if (Math.abs(dx) < 4) {
+          clawState.x = clawState.targetX;
+          clawState.phase = 'lower';
+        } else {
+          clawState.x += Math.sign(dx) * Math.min(Math.abs(dx), 360 * dt);
+        }
+      } else if (clawState.phase === 'lower') {
+        const dy = clawState.targetY - clawState.y;
+        if (dy <= 4) {
+          clawState.y = clawState.targetY;
+          clawState.phase = 'grab';
+          clawState.grabTimer = 0.22;
+          playGrabClick();
+        } else {
+          clawState.y += Math.min(dy, 310 * dt);
+        }
+      } else if (clawState.phase === 'grab') {
+        clawState.openAngle = Math.max(0.14, clawState.openAngle - 1.8 * dt);
+        clawState.grabTimer -= dt;
+        if (clawState.grabTimer <= 0) {
+          const plush = selectPlushForOutcome(clawState.outcomeIdx, clawState.x);
+          clawState.grabbedPlush = plush;
+          clawState.phase = 'lift';
+        }
+      } else if (clawState.phase === 'lift') {
+        const liftTargetY = 74;
+        const slipPointY = 185;
+        clawState.y -= 230 * dt;
+
+        // If No Prize and carrying a plush, slip halfway up!
+        if (clawState.outcomeIdx === 0 && clawState.grabbedPlush && clawState.y <= slipPointY) {
+          playSlipSound();
+          clawState.openAngle = 0.48;
+          clawState.fallingPlush = {
+            item: clawState.grabbedPlush,
+            x: clawState.x,
+            y: clawState.y + 34,
+            vy: 40,
+            rot: 0,
+            vRot: 4.5,
+            stopY: clawState.grabbedPlush.homeY
+          };
+          clawState.grabbedPlush = null;
+          clawState.phase = 'slipFinishLift';
+        } else if (clawState.y <= liftTargetY) {
+          clawState.y = liftTargetY;
+          if (clawState.outcomeIdx > 0) {
+            clawState.phase = 'carryToChute';
+          } else {
+            // Empty air grab finished
+            playSlipSound();
+            recordPlayOutcome(0);
+            updateResultBannerForOutcome(0);
+            refreshDashboard();
+            clawState.phase = 'idle';
+            sim.isBusy = false;
+            setControlButtonsDisabled(false);
+          }
+        }
+      } else if (clawState.phase === 'slipFinishLift') {
+        clawState.y -= 250 * dt;
+        if (clawState.y <= 74) {
+          clawState.y = 74;
+          recordPlayOutcome(0);
+          updateResultBannerForOutcome(0);
+          refreshDashboard();
+          clawState.phase = 'idle';
+          sim.isBusy = false;
+          setControlButtonsDisabled(false);
+        }
+      } else if (clawState.phase === 'carryToChute') {
+        const chuteCenter = CHUTE_X + CHUTE_W / 2;
+        const dx = chuteCenter - clawState.x;
+        if (Math.abs(dx) < 5) {
+          clawState.x = chuteCenter;
+          clawState.openAngle = 0.48;
+          const out = recordPlayOutcome(clawState.outcomeIdx);
+          playWinChime(clawState.outcomeIdx === 2);
+          spawnParticles(clawState.x, clawState.y + 30, out.color);
+          if (clawState.grabbedPlush) {
+            clawState.fallingPlush = {
+              item: clawState.grabbedPlush,
+              x: clawState.x,
+              y: clawState.y + 34,
+              vy: 90,
+              rot: 0,
+              vRot: 2.5,
+              stopY: FLOOR_Y - 12
+            };
+            clawState.grabbedPlush = null;
+          }
+          updateResultBannerForOutcome(clawState.outcomeIdx);
+          refreshDashboard();
+          clawState.phase = 'returnHome';
+        } else {
+          clawState.x += Math.sign(dx) * Math.min(Math.abs(dx), 340 * dt);
+        }
+      } else if (clawState.phase === 'returnHome') {
+        const homeX = 360;
+        const dx = homeX - clawState.x;
+        if (Math.abs(dx) < 5) {
+          clawState.x = homeX;
+          clawState.openAngle = 0.42;
+          clawState.phase = 'idle';
+          sim.isBusy = false;
+          setControlButtonsDisabled(false);
+        } else {
+          clawState.x += Math.sign(dx) * Math.min(Math.abs(dx), 340 * dt);
+        }
+      }
+
+      drawClawScene();
+      requestAnimationFrame(animationLoop);
+    }
+
+    function resizeClawCanvas() {
+      const dpr = window.devicePixelRatio || 1;
+      clawCanvas.width = CW * dpr;
+      clawCanvas.height = CH * dpr;
+      clawCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawClawScene();
+    }
+
+    function setControlButtonsDisabled(disabled) {
+      document.getElementById('play1Btn').disabled = disabled;
+      document.getElementById('play10Btn').disabled = disabled;
+      document.getElementById('play100Btn').disabled = disabled;
+      document.getElementById('moveLeftBtn').disabled = disabled;
+      document.getElementById('moveRightBtn').disabled = disabled;
+    }
+
+    // =========================================================================
+    // 5. CONVERGENCE GRAPH (HTML5 CANVAS)
+    // =========================================================================
+    const chartCanvas = document.getElementById('chartCanvas');
+    const chartCtx = chartCanvas.getContext('2d');
+
+    function drawConvergenceGraph() {
+      const rect = chartCanvas.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      const dpr = window.devicePixelRatio || 1;
+      chartCanvas.width = rect.width * dpr;
+      chartCanvas.height = rect.height * dpr;
+      chartCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const w = rect.width;
+      const h = rect.height;
+      const pad = { top: 18, right: 20, bottom: 30, left: 54 };
+      const plotW = w - pad.left - pad.right;
+      const plotH = h - pad.top - pad.bottom;
+
+      chartCtx.clearRect(0, 0, w, h);
+
+      const maxValRef = Math.max(
+        gameConfig.cost * 1.6,
+        gameConfig.theoreticalEV * 1.6,
+        ...sim.history,
+        3
+      );
+      const yMax = Math.ceil(maxValRef);
+      const yMin = 0;
+
+      // Grid lines & Y labels
+      const steps = 4;
+      chartCtx.font = '700 11px ui-monospace, monospace';
+      chartCtx.textAlign = 'right';
+      chartCtx.textBaseline = 'middle';
+
+      for (let i = 0; i <= steps; i++) {
+        const val = yMin + ((yMax - yMin) * i) / steps;
+        const y = pad.top + plotH - (i / steps) * plotH;
+
+        chartCtx.strokeStyle = '#e2e8f0';
+        chartCtx.lineWidth = 1;
+        chartCtx.beginPath();
+        chartCtx.moveTo(pad.left, y);
+        chartCtx.lineTo(pad.left + plotW, y);
+        chartCtx.stroke();
+
+        chartCtx.fillStyle = '#64748b';
+        chartCtx.fillText(`$${val.toFixed(2)}`, pad.left - 8, y);
+      }
+
+      // X axis baseline
+      chartCtx.strokeStyle = '#94a3b8';
+      chartCtx.lineWidth = 1.5;
+      chartCtx.beginPath();
+      chartCtx.moveTo(pad.left, pad.top + plotH);
+      chartCtx.lineTo(pad.left + plotW, pad.top + plotH);
+      chartCtx.stroke();
+
+      const mapY = (v) => pad.top + plotH - ((Math.max(yMin, Math.min(yMax, v)) - yMin) / (yMax - yMin)) * plotH;
+
+      // Dashed Reference Line: Cost per Play (Always visible)
+      const costY = mapY(gameConfig.cost);
+      chartCtx.save();
+      chartCtx.strokeStyle = '#f59e0b';
+      chartCtx.lineWidth = 2;
+      chartCtx.setLineDash([6, 5]);
+      chartCtx.beginPath();
+      chartCtx.moveTo(pad.left, costY);
+      chartCtx.lineTo(pad.left + plotW, costY);
+      chartCtx.stroke();
+      chartCtx.fillStyle = '#b45309';
+      chartCtx.font = '800 11px ui-monospace, monospace';
+      chartCtx.textAlign = 'right';
+      chartCtx.textBaseline = 'bottom';
+      chartCtx.fillText(`Cost ${fmtMoney(gameConfig.cost)}`, pad.left + plotW, costY - 3);
+      chartCtx.restore();
+
+      // Dashed Reference Line: Theoretical EV (Unlocked after solving Step 2)
+      if (solver.solved) {
+        const evY = mapY(gameConfig.theoreticalEV);
+        chartCtx.save();
+        chartCtx.strokeStyle = '#10b981';
+        chartCtx.lineWidth = 2.5;
+        chartCtx.setLineDash([6, 4]);
+        chartCtx.beginPath();
+        chartCtx.moveTo(pad.left, evY);
+        chartCtx.lineTo(pad.left + plotW, evY);
+        chartCtx.stroke();
+        chartCtx.fillStyle = '#059669';
+        chartCtx.font = '800 11px ui-monospace, monospace';
+        chartCtx.textAlign = 'left';
+        chartCtx.textBaseline = 'bottom';
+        chartCtx.fillText(`Theoretical EV ${fmtMoney(gameConfig.theoreticalEV)}`, pad.left + 6, evY - 3);
+        chartCtx.restore();
+      }
+
+      // X-axis labels
+      const n = sim.history.length;
+      chartCtx.fillStyle = '#64748b';
+      chartCtx.font = '700 11px ui-monospace, monospace';
+      chartCtx.textAlign = 'center';
+      chartCtx.textBaseline = 'top';
+      chartCtx.fillText('Play 1', pad.left, pad.top + plotH + 8);
+      if (n > 2) {
+        chartCtx.fillText(`Play ${Math.ceil(n / 2)}`, pad.left + plotW / 2, pad.top + plotH + 8);
+      }
+      chartCtx.fillText(n > 1 ? `Play ${n}` : 'Play N', pad.left + plotW, pad.top + plotH + 8);
+
+      if (n === 0) {
+        chartCtx.fillStyle = '#94a3b8';
+        chartCtx.font = '600 13px sans-serif';
+        chartCtx.textAlign = 'center';
+        chartCtx.textBaseline = 'middle';
+        chartCtx.fillText('Play the claw machine to plot your running average payout', pad.left + plotW / 2, pad.top + plotH / 2);
+        return;
+      }
+
+      // Plot Running Average Payout curve
+      chartCtx.save();
+      chartCtx.strokeStyle = '#4f46e5';
+      chartCtx.lineWidth = 3;
+      chartCtx.lineJoin = 'round';
+      chartCtx.lineCap = 'round';
+      chartCtx.beginPath();
+      sim.history.forEach((val, idx) => {
+        const x = n === 1 ? pad.left + plotW / 2 : pad.left + (idx / (n - 1)) * plotW;
+        const y = mapY(val);
+        if (idx === 0) chartCtx.moveTo(x, y);
+        else chartCtx.lineTo(x, y);
+      });
+      chartCtx.stroke();
+
+      // Latest data point dot
+      const lastX = n === 1 ? pad.left + plotW / 2 : pad.left + plotW;
+      const lastY = mapY(sim.history[n - 1]);
+      chartCtx.fillStyle = '#4f46e5';
+      chartCtx.beginPath();
+      chartCtx.arc(lastX, lastY, 4.5, 0, Math.PI * 2);
+      chartCtx.fill();
+      chartCtx.strokeStyle = '#ffffff';
+      chartCtx.lineWidth = 2;
+      chartCtx.stroke();
+      chartCtx.restore();
+    }
+
+    // =========================================================================
+    // 6. STEP 2: STUDENT GUIDED MATH SOLVER
+    // =========================================================================
+    function renderStatusIcon(status) {
+      if (status === 'ok') return '<span class="status-pill status-ok">✓</span>';
+      if (status === 'err') return '<span class="status-pill status-err">✕</span>';
+      return '<span class="status-neutral">—</span>';
+    }
+
+    function getInputStateClass(status) {
+      if (status === 'ok') return 'ok';
+      if (status === 'err') return 'err';
+      return '';
+    }
+
+    function renderSolverTable() {
+      document.getElementById('solverCostText').textContent = fmtMoney(gameConfig.cost);
+      const tbody = document.getElementById('solverTableBody');
+
+      const rowsHtml = gameConfig.outcomes.map((o, idx) => {
+        const pct = Math.round(o.prob * 100);
+        const frac = toReducedFraction(pct);
+        return `
+          <tr>
+            <td>
+              <span class="outcome-dot" style="background:${o.color};"></span>${o.name}
+            </td>
+            <td class="mono">${fmtMoney(o.payout)}</td>
+            <td style="text-align:center; color:#94a3b8;">×</td>
+            <td class="mono">${o.prob.toFixed(2)} <span style="color:#64748b; font-size:0.8rem;">(${frac})</span></td>
+            <td style="text-align:center; color:#94a3b8;">=</td>
+            <td>
+              <input type="text" data-row="${idx}" value="${solver.rowInputs[idx]}" placeholder="0.00"
+                class="math-input mono row-product-input ${getInputStateClass(solver.rowStatus[idx])}" />
+            </td>
+            <td style="text-align:center;">${renderStatusIcon(solver.rowStatus[idx])}</td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.innerHTML = rowsHtml + `
+        <tr class="summary-row-ev">
+          <td colspan="5" style="text-align:right; font-weight:800;">
+            Theoretical EV (Sum of Value × P) =
+          </td>
+          <td>
+            <input type="text" id="solverEvInput" value="${solver.evInput}" placeholder="0.00"
+              class="math-input mono ${getInputStateClass(solver.evStatus)}" />
+          </td>
+          <td style="text-align:center;">${renderStatusIcon(solver.evStatus)}</td>
+        </tr>
+        <tr class="summary-row-net">
+          <td colspan="5" style="text-align:right; font-weight:800;">
+            Net EV = EV − ${fmtMoney(gameConfig.cost)} Cost =
+          </td>
+          <td>
+            <input type="text" id="solverNetInput" value="${solver.netInput}" placeholder="±0.00"
+              class="math-input mono ${getInputStateClass(solver.netStatus)}" />
+          </td>
+          <td style="text-align:center;">${renderStatusIcon(solver.netStatus)}</td>
+        </tr>
+      `;
+
+      // Input event listeners
+      tbody.querySelectorAll('.row-product-input').forEach(inp => {
+        inp.addEventListener('input', (e) => {
+          const idx = Number(e.target.getAttribute('data-row'));
+          solver.rowInputs[idx] = e.target.value;
+          solver.rowStatus[idx] = null;
+        });
+      });
+
+      document.getElementById('solverEvInput').addEventListener('input', (e) => {
+        solver.evInput = e.target.value;
+        solver.evStatus = null;
+      });
+
+      document.getElementById('solverNetInput').addEventListener('input', (e) => {
+        solver.netInput = e.target.value;
+        solver.netStatus = null;
+      });
+
+      // Decision button styling
+      document.querySelectorAll('#decisionGroup .decision-card').forEach(btn => {
+        const val = btn.getAttribute('data-choice');
+        btn.className = 'decision-card';
+        if (solver.choice === val) {
+          if (solver.choiceStatus === 'ok') btn.classList.add('selected-ok');
+          else if (solver.choiceStatus === 'err') btn.classList.add('selected-err');
+          else btn.classList.add('selected');
+        }
+      });
+
+      // Status Badge
+      const badge = document.getElementById('solverStatusBadge');
+      if (solver.solved) {
+        badge.className = 'badge-status solved';
+        badge.textContent = '✓ Solved!';
+      } else {
+        badge.className = 'badge-status';
+        badge.textContent = 'In Progress';
+      }
+    }
+
+    function checkStudentWork() {
+      let allRowsOk = true;
+      let hint = '';
+
+      gameConfig.outcomes.forEach((o, idx) => {
+        const expected = o.payout * o.prob;
+        const entered = parseNum(solver.rowInputs[idx]);
+        if (withinTolerance(entered, expected)) {
+          solver.rowStatus[idx] = 'ok';
+        } else {
+          solver.rowStatus[idx] = 'err';
+          allRowsOk = false;
+          if (!hint) {
+            hint = `Check row ${idx + 1} (${o.name}): multiply Payout (${fmtMoney(o.payout)}) × Probability (${o.prob.toFixed(2)}).`;
+          }
+        }
+      });
+
+      const enteredEV = parseNum(solver.evInput);
+      const evOk = withinTolerance(enteredEV, gameConfig.theoreticalEV);
+      solver.evStatus = evOk ? 'ok' : 'err';
+      if (!evOk && !hint) {
+        hint = 'Check Theoretical EV: add all three values in the Value × P column together.';
+      }
+
+      const enteredNet = parseNum(solver.netInput);
+      const netOk = withinTolerance(enteredNet, gameConfig.netEV);
+      solver.netStatus = netOk ? 'ok' : 'err';
+      if (!netOk && !hint) {
+        hint = `Check Net EV: subtract Cost (${fmtMoney(gameConfig.cost)}) from Theoretical EV (Net = EV − Cost). Include a minus sign if EV is less than Cost!`;
+      }
+
+      const choiceOk = solver.choice === gameConfig.correctDecision;
+      solver.choiceStatus = solver.choice ? (choiceOk ? 'ok' : 'err') : null;
+      if (!choiceOk && !hint) {
+        hint = solver.choice
+          ? 'Compare Theoretical EV to the Cost per Play: if EV < Cost you lose money on average; if EV > Cost you gain money on average.'
+          : 'Select whether you should Play, Fair Game, or Don\'t Play based on your EV vs. Cost.';
+      }
+
+      solver.solved = allRowsOk && evOk && netOk && choiceOk;
+      renderSolverTable();
+
+      const fb = document.getElementById('solverFeedback');
+      if (solver.solved) {
+        playWinChime(true);
+        document.getElementById('legendEvItem').style.display = 'inline-flex';
+        drawConvergenceGraph();
+
+        const verdictText = gameConfig.netEV > 0.004
+          ? `Because Theoretical EV (${fmtMoney(gameConfig.theoreticalEV)}) is greater than the ${fmtMoney(gameConfig.cost)} cost, players gain ${fmtSignedMoney(gameConfig.netEV)} per play on average.`
+          : gameConfig.netEV < -0.004
+          ? `Because Theoretical EV (${fmtMoney(gameConfig.theoreticalEV)}) is less than the ${fmtMoney(gameConfig.cost)} cost, players lose ${fmtMoney(Math.abs(gameConfig.netEV))} per play on average.`
+          : `Because Theoretical EV (${fmtMoney(gameConfig.theoreticalEV)}) equals the ${fmtMoney(gameConfig.cost)} cost, this is a Fair Game ($0.00 net).`;
+
+        const simCompare = sim.plays > 0
+          ? `Your ${sim.plays} experimental play${sim.plays === 1 ? '' : 's'} averaged <strong>${fmtMoney(sim.totalWon / sim.plays)}</strong> per play—try playing 100x to watch it converge toward <strong>${fmtMoney(gameConfig.theoreticalEV)}</strong>!`
+          : `Now run 10x or 100x plays in Step 1 to watch your experimental average approach the unlocked green <strong>Theoretical EV</strong> line!`;
+
+        fb.className = 'feedback-banner success show';
+        fb.innerHTML = `
+          <div style="font-size: 1.02rem; font-weight: 800; margin-bottom: 4px;">
+            ✓ Excellent work! All calculations are verified.
+          </div>
+          <p style="margin-bottom: 4px;">${verdictText}</p>
+          <p>${simCompare}</p>
+        `;
+      } else {
+        playSlipSound();
+        fb.className = 'feedback-banner hint show';
+        fb.innerHTML = `Keep going! <strong>Hint:</strong> ${hint}`;
+      }
+    }
+
+    // =========================================================================
+    // 7. DASHBOARD REFRESH & CUSTOMIZATION CONTROLS
+    // =========================================================================
+    function refreshDashboard() {
+      document.getElementById('costBadge').textContent = `Cost: ${fmtMoney(gameConfig.cost)} / Play`;
+      document.getElementById('statPlays').textContent = sim.plays.toLocaleString();
+      document.getElementById('statCost').textContent = fmtMoney(gameConfig.cost);
+      document.getElementById('statSpent').textContent = fmtMoney(sim.totalSpent);
+      document.getElementById('statWon').textContent = fmtMoney(sim.totalWon);
+
+      const avgEl = document.getElementById('statAvgPayout');
+      const netEl = document.getElementById('statNetPerPlay');
+      const netTile = document.getElementById('statNetTile');
+
+      if (sim.plays === 0) {
+        avgEl.textContent = '—';
+        netEl.textContent = '—';
+        netTile.className = 'stat-tile';
+      } else {
+        const avg = sim.totalWon / sim.plays;
+        const net = avg - gameConfig.cost;
+        avgEl.textContent = fmtMoney(avg);
+        netEl.textContent = fmtSignedMoney(net);
+        netTile.className = net >= -0.0001 ? 'stat-tile positive' : 'stat-tile negative';
+      }
+
+      // Outcome Frequency Table
+      const freqBody = document.getElementById('freqTableBody');
+      freqBody.innerHTML = gameConfig.outcomes.map((o, idx) => {
+        const hit = sim.counts[idx];
+        const theoPct = (o.prob * 100).toFixed(0);
+        const actPct = sim.plays > 0 ? ((hit / sim.plays) * 100).toFixed(1) : '0.0';
+        return `
+          <tr>
+            <td><span class="outcome-dot" style="background:${o.color};"></span>${o.name}</td>
+            <td class="mono">${fmtMoney(o.payout)}</td>
+            <td class="mono">${theoPct}%</td>
+            <td class="mono">${hit}</td>
+            <td>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <div class="progress-bar-bg">
+                  <div class="progress-bar-fill" style="width:${actPct}%; background:${o.color};"></div>
+                </div>
+                <span class="mono" style="font-size:0.82rem; width:46px; text-align:right;">${actPct}%</span>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      drawConvergenceGraph();
+    }
+
+    function resetSimulation() {
+      if (sim.isBusy) return;
+      sim = {
+        plays: 0,
+        totalSpent: 0,
+        totalWon: 0,
+        counts: [0, 0, 0],
+        history: [],
+        isBusy: false
+      };
+      const banner = document.getElementById('resultBanner');
+      banner.className = 'result-banner';
+      banner.innerHTML = 'Aim the claw and click <strong style="margin: 0 5px;">Play 1x</strong> to drop!';
+      refreshDashboard();
+    }
+
+    function resetSolver() {
+      solver = {
+        rowInputs: ['', '', ''],
+        rowStatus: [null, null, null],
+        evInput: '',
+        evStatus: null,
+        netInput: '',
+        netStatus: null,
+        choice: null,
+        choiceStatus: null,
+        solved: false
+      };
+      document.getElementById('legendEvItem').style.display = 'none';
+      const fb = document.getElementById('solverFeedback');
+      fb.className = 'feedback-banner';
+      fb.innerHTML = '';
+      renderSolverTable();
+      drawConvergenceGraph();
+    }
+
+    function updateAutoProbPreview() {
+      const sPct = Number(document.getElementById('cfgSmallProb').value);
+      const jPct = Number(document.getElementById('cfgJumboProb').value);
+      const errEl = document.getElementById('configErrorMsg');
+      const disp = document.getElementById('cfgNoPrizeDisplay');
+
+      if (Number.isNaN(sPct) || Number.isNaN(jPct) || sPct < 0 || jPct < 0 || sPct + jPct > 100) {
+        disp.textContent = 'Invalid %';
+        disp.style.color = '#e11d48';
+        errEl.style.display = 'block';
+        return false;
+      }
+      const noPct = Math.round((100 - sPct - jPct) * 100) / 100;
+      disp.textContent = `${noPct}% (${(noPct / 100).toFixed(2)})`;
+      disp.style.color = '#0f172a';
+      errEl.style.display = 'none';
+      return true;
+    }
+
+    function applyCustomConfig() {
+      if (!updateAutoProbPreview()) return;
+      const cost = Math.max(0, Number(document.getElementById('cfgCost').value) || 0);
+      const smallVal = Math.max(0, Number(document.getElementById('cfgSmallVal').value) || 0);
+      const smallPct = Number(document.getElementById('cfgSmallProb').value);
+      const jumboVal = Math.max(0, Number(document.getElementById('cfgJumboVal').value) || 0);
+      const jumboPct = Number(document.getElementById('cfgJumboProb').value);
+      const noPct = 100 - smallPct - jumboPct;
+
+      const p0 = noPct / 100;
+      const p1 = smallPct / 100;
+      const p2 = jumboPct / 100;
+
+      const ev = Number((0 * p0 + smallVal * p1 + jumboVal * p2).toFixed(4));
+      const net = Number((ev - cost).toFixed(4));
+      const decision = net > 0.004 ? 'play' : net < -0.004 ? 'dont_play' : 'fair';
+
+      gameConfig = {
+        cost,
+        outcomes: [
+          { id: 'none',  name: 'No Prize',    payout: 0,        prob: p0, color: '#94a3b8' },
+          { id: 'small', name: 'Small Plush', payout: smallVal, prob: p1, color: '#4f46e5' },
+          { id: 'jumbo', name: 'Jumbo Plush', payout: jumboVal, prob: p2, color: '#f59e0b' }
+        ],
+        theoreticalEV: ev,
+        netEV: net,
+        correctDecision: decision
+      };
+
+      resetSimulation();
+      resetSolver();
+    }
+
+    // =========================================================================
+    // 8. EVENT LISTENERS & INITIALIZATION
+    // =========================================================================
+    document.getElementById('toggleCustomizeBtn').addEventListener('click', () => {
+      document.getElementById('customizeDrawer').classList.toggle('open');
+    });
+
+    document.getElementById('soundToggleBtn').addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      document.getElementById('soundIcon').textContent = soundEnabled ? '🔊' : '🔇';
+      document.getElementById('soundLabel').textContent = soundEnabled ? 'Sound On' : 'Muted';
+    });
+
+    document.querySelectorAll('.preset-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        document.querySelectorAll('.preset-chip').forEach(c => c.classList.remove('active'));
+        chip.classList.add('active');
+        const p = PRESETS[chip.getAttribute('data-preset')];
+        document.getElementById('cfgCost').value = p.cost.toFixed(2);
+        document.getElementById('cfgSmallVal').value = p.smallVal.toFixed(2);
+        document.getElementById('cfgSmallProb').value = p.smallProbPct;
+        document.getElementById('cfgJumboVal').value = p.jumboVal.toFixed(2);
+        document.getElementById('cfgJumboProb').value = p.jumboProbPct;
+        applyCustomConfig();
+      });
+    });
+
+    ['cfgSmallProb', 'cfgJumboProb'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => {
+        document.querySelectorAll('.preset-chip').forEach(c => c.classList.remove('active'));
+        updateAutoProbPreview();
+      });
+    });
+
+    ['cfgCost', 'cfgSmallVal', 'cfgJumboVal'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => {
+        document.querySelectorAll('.preset-chip').forEach(c => c.classList.remove('active'));
+      });
+    });
+
+    document.getElementById('applyConfigBtn').addEventListener('click', applyCustomConfig);
+
+    // Claw Aiming & Play Controls
+    function moveClawBy(delta) {
+      if (sim.isBusy) return;
+      clawState.x = Math.max(MIN_CLAW_X, Math.min(MAX_CLAW_X, clawState.x + delta));
+      clawState.targetX = clawState.x;
+      playMotorBlip(220, 0.035);
+    }
+
+    document.getElementById('moveLeftBtn').addEventListener('click', () => moveClawBy(-32));
+    document.getElementById('moveRightBtn').addEventListener('click', () => moveClawBy(32));
+    document.getElementById('play1Btn').addEventListener('click', startAnimatedDrop);
+    document.getElementById('play10Btn').addEventListener('click', startRapid10Animation);
+    document.getElementById('play100Btn').addEventListener('click', runInstant100);
+    document.getElementById('resetSimBtn').addEventListener('click', resetSimulation);
+
+    // Keyboard Controls (when not typing inside an input)
+    window.addEventListener('keydown', (e) => {
+      const tag = document.activeElement ? document.activeElement.tagName : '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        moveClawBy(-28);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        moveClawBy(28);
+      } else if (e.key === ' ') {
+        e.preventDefault();
+        startAnimatedDrop();
+      }
+    });
+
+    // Step 2 Solver Controls
+    document.querySelectorAll('#decisionGroup .decision-card').forEach(btn => {
+      btn.addEventListener('click', () => {
+        solver.choice = btn.getAttribute('data-choice');
+        solver.choiceStatus = null;
+        renderSolverTable();
+      });
+    });
+
+    document.getElementById('checkWorkBtn').addEventListener('click', checkStudentWork);
+    document.getElementById('clearMathBtn').addEventListener('click', resetSolver);
+
+    window.addEventListener('resize', () => {
+      resizeClawCanvas();
+      drawConvergenceGraph();
+    });
+
+    // Boot Application
+    initPlushPile();
+    resizeClawCanvas();
+    renderSolverTable();
+    refreshDashboard();
+    requestAnimationFrame(animationLoop);
+  </script>
+</body>
+</html>
