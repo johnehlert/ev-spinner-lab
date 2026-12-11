@@ -1,0 +1,1486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Venn Diagram Lab: Sort & Solve</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      transition: filter 0.25s ease;
+    }
+    h1, h2, h3, .display-font {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    /* Greyscale mode for black-and-white smartboards and printed anchor charts */
+    body.greyscale-mode {
+      filter: grayscale(100%) contrast(1.08);
+    }
+
+    .tray-card {
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+      user-select: none;
+    }
+    .tray-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 14px -3px rgba(15, 23, 42, 0.18);
+    }
+    .tray-card.selected-item {
+      border-color: #2563eb !important;
+      background-color: #eff6ff !important;
+      ring: 3px;
+      box-shadow: 0 0 0 3px #2563eb;
+      transform: scale(1.05);
+    }
+
+    @keyframes popSnap {
+      0% { transform: scale(0.35); opacity: 0; }
+      75% { transform: scale(1.08); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .placed-node {
+      animation: popSnap 0.25s ease-out;
+    }
+
+    @keyframes shakeBox {
+      0%, 100% { transform: translateX(0); }
+      25%, 75% { transform: translateX(-5px); }
+      50% { transform: translateX(5px); }
+    }
+    .shake-error {
+      animation: shakeBox 0.32s ease;
+    }
+
+    /* Smooth SVG region transitions */
+    .venn-region-fill {
+      transition: fill 0.2s ease, opacity 0.2s ease;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP HEADER & DECK COMPARISON BAR -->
+  <header class="bg-slate-900 text-white border-b-4 border-slate-950 sticky top-0 z-40 shadow-md">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- App Title -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-white text-slate-950 flex items-center justify-center font-black text-lg border-2 border-slate-400 shadow">
+          A∩B
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight leading-tight">
+            Venn Diagram Lab: Sort &amp; Solve
+          </h1>
+          <p class="text-xs text-slate-300">
+            Interactive Sample Space (N = 20) &amp; Probability Comparison
+          </p>
+        </div>
+      </div>
+
+      <!-- Deck Switcher Tabs -->
+      <div class="flex flex-wrap bg-slate-800 p-1 rounded-xl border border-slate-700 gap-1">
+        <button onclick="switchDeck('animals')" id="deckTab-animals"
+          class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition bg-blue-600 text-white shadow">
+          🐾 Animals (Mammals vs. Aquatic)
+        </button>
+        <button onclick="switchDeck('marbles')" id="deckTab-marbles"
+          class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition text-slate-300 hover:text-white">
+          🔮 Colored Marbles (Blue vs. Striped)
+        </button>
+        <button onclick="switchDeck('shapes')" id="deckTab-shapes"
+          class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition text-slate-300 hover:text-white">
+          🔷 Shapes (4-Sided vs. Striped)
+        </button>
+      </div>
+
+      <!-- Classroom Utility Buttons -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="toggleCompareModal(true)"
+          class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs border-2 border-slate-950 transition shadow">
+          ⚖️ Compare All 3 Decks
+        </button>
+        <button id="btnGreyscale" onclick="toggleGreyscale()"
+          class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold transition">
+          ◑ Greyscale Mode
+        </button>
+        <button id="btnSound" onclick="toggleSound()" title="Toggle Sound"
+          class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold transition">
+          🔊
+        </button>
+      </div>
+    </div>
+
+    <!-- Sub-header Progress & Action Controls -->
+    <div class="bg-slate-800 border-t border-slate-700 px-3 sm:px-6 py-2">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="badgePlacedCount" class="px-3 py-1 rounded-full bg-slate-900 border border-slate-600 font-extrabold text-emerald-400">
+            Placed in Sample Space: 0 / 20
+          </span>
+          <span id="badgeQuizCount" class="px-3 py-1 rounded-full bg-slate-900 border border-slate-600 font-extrabold text-amber-300">
+            Questions Solved: 0 / 6
+          </span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="resetDeckItems()"
+            class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-bold border border-slate-500 transition">
+            ↺ Reset Items Outside
+          </button>
+          <button onclick="autoPlaceAllItems()"
+            class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold border border-indigo-400 transition">
+            ⚡ Auto-Place All 20 (Skip to Questions)
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- STATUS / COACHING FEEDBACK BANNER -->
+  <div id="statusBanner" class="bg-white border-b-2 border-slate-200 px-4 py-2.5 transition-colors">
+    <div class="max-w-7xl mx-auto flex items-center gap-2.5">
+      <span id="statusTag" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold uppercase tracking-wider bg-blue-100 text-blue-900">
+        Step 1: Sort
+      </span>
+      <p id="statusMessage" class="text-sm font-semibold text-slate-800">
+        Drag any item from the Outside Tray below into its matching circle or region inside the Sample Space (or click an item, then click a Venn region).
+      </p>
+    </div>
+  </div>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5 flex flex-col gap-5">
+
+    <!-- STEP 1A: OUTSIDE SAMPLE SPACE ITEM TRAY -->
+    <section class="bg-white rounded-2xl border-2 border-slate-800 p-3.5 sm:p-4 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+          <h2 id="outsideTrayTitle" class="text-base sm:text-lg font-bold text-slate-900">
+            Outside Sample Space — Items Ready to Place (20)
+          </h2>
+        </div>
+        <span class="text-xs font-semibold text-slate-500">
+          Tip: Drag &amp; drop into the circles below, or click an item to select it and click its region.
+        </span>
+      </div>
+
+      <div id="outsideTrayGrid" class="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-10 gap-2 min-h-[76px]">
+        <!-- Unplaced item cards injected here -->
+      </div>
+
+      <div id="allPlacedBanner" class="hidden py-3 px-4 rounded-xl bg-emerald-50 border-2 border-emerald-400 text-emerald-950 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">✅</span>
+          <span class="font-bold text-sm">All 20 items are inside the Sample Space! Use the Probability Challenge panel on the right to answer the 6 Venn diagram types.</span>
+        </div>
+        <button onclick="focusQuizInput()" class="px-3 py-1 rounded-lg bg-emerald-600 text-white font-bold text-xs hover:bg-emerald-500">
+          Answer Questions →
+        </button>
+      </div>
+    </section>
+
+    <!-- STEP 1B & STEP 2: TWO-CIRCLE SVG VENN DIAGRAM + TYPE-IN PROBABILITY QUIZ -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- LEFT/CENTER (7 COLS): GEOMETRIC TWO-CIRCLE VENN DIAGRAM IN SAMPLE SPACE -->
+      <section class="lg:col-span-7 bg-white rounded-2xl border-2 border-slate-900 p-3 sm:p-4 shadow-md">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div>
+            <h2 id="diagramHeading" class="text-lg sm:text-xl font-bold text-slate-900">
+              Sample Space (N = 20): Animals
+            </h2>
+            <p class="text-xs text-slate-600 font-medium">
+              4 Regions: <b>Only A</b> (6) • <b>Both A∩B</b> (4) • <b>Only B</b> (4) • <b>Neither</b> (6)
+            </p>
+          </div>
+
+          <!-- Live Region Counter Pills -->
+          <div class="flex flex-wrap gap-1.5 text-[11px] font-extrabold">
+            <span class="px-2 py-1 rounded-lg bg-blue-50 text-blue-900 border border-blue-300">
+              Only A: <span id="cnt-onlyA">0</span>/6
+            </span>
+            <span class="px-2 py-1 rounded-lg bg-indigo-50 text-indigo-900 border border-indigo-300">
+              Both: <span id="cnt-both">0</span>/4
+            </span>
+            <span class="px-2 py-1 rounded-lg bg-purple-50 text-purple-900 border border-purple-300">
+              Only B: <span id="cnt-onlyB">0</span>/4
+            </span>
+            <span class="px-2 py-1 rounded-lg bg-slate-100 text-slate-800 border border-slate-300">
+              Neither: <span id="cnt-neither">0</span>/6
+            </span>
+          </div>
+        </div>
+
+        <!-- INTERACTIVE SVG VENN DIAGRAM (900 x 560 coordinate space) -->
+        <div id="vennSvgWrapper" class="relative w-full rounded-xl overflow-hidden border-2 border-slate-900 bg-slate-50 select-none">
+          <svg id="vennSvg" viewBox="0 0 900 560" class="w-full h-auto block cursor-pointer"
+            ondragover="handleSvgDragOver(event)"
+            ondragleave="handleSvgDragLeave()"
+            ondrop="handleSvgDrop(event)"
+            onclick="handleSvgClick(event)">
+
+            <defs>
+              <!-- Clip paths for exact circle geometry: Circle A (335, 285, r=195), Circle B (565, 285, r=195) -->
+              <clipPath id="clipCircleA">
+                <circle cx="335" cy="285" r="195" />
+              </clipPath>
+              <clipPath id="clipCircleB">
+                <circle cx="565" cy="285" r="195" />
+              </clipPath>
+
+              <!-- Mask for Only A (Circle A minus Circle B) -->
+              <mask id="maskOnlyA">
+                <rect x="0" y="0" width="900" height="560" fill="black" />
+                <circle cx="335" cy="285" r="195" fill="white" />
+                <circle cx="565" cy="285" r="195" fill="black" />
+              </mask>
+
+              <!-- Mask for Only B (Circle B minus Circle A) -->
+              <mask id="maskOnlyB">
+                <rect x="0" y="0" width="900" height="560" fill="black" />
+                <circle cx="565" cy="285" r="195" fill="white" />
+                <circle cx="335" cy="285" r="195" fill="black" />
+              </mask>
+
+              <!-- Mask for Neither (Sample space rectangle minus both circles) -->
+              <mask id="maskNeither">
+                <rect x="0" y="0" width="900" height="560" fill="white" />
+                <circle cx="335" cy="285" r="195" fill="black" />
+                <circle cx="565" cy="285" r="195" fill="black" />
+              </mask>
+            </defs>
+
+            <!-- 1. NEITHER REGION (Sample Space Background outside circles) -->
+            <rect id="regionFill-neither" x="6" y="6" width="888" height="548" rx="14"
+              fill="#f8fafc" mask="url(#maskNeither)" class="venn-region-fill" />
+
+            <!-- 2. ONLY A REGION (Left Crescent) -->
+            <circle id="regionFill-onlyA" cx="335" cy="285" r="195"
+              fill="#ffffff" mask="url(#maskOnlyA)" class="venn-region-fill" />
+
+            <!-- 3. ONLY B REGION (Right Crescent) -->
+            <circle id="regionFill-onlyB" cx="565" cy="285" r="195"
+              fill="#ffffff" mask="url(#maskOnlyB)" class="venn-region-fill" />
+
+            <!-- 4. BOTH / OVERLAP REGION (A ∩ B Lens) -->
+            <g clip-path="url(#clipCircleA)">
+              <circle id="regionFill-both" cx="565" cy="285" r="195"
+                fill="#f1f5f9" class="venn-region-fill" />
+            </g>
+
+            <!-- Outer Sample Space Border -->
+            <rect x="6" y="6" width="888" height="548" rx="14"
+              fill="none" stroke="#0f172a" stroke-width="4" pointer-events="none" />
+
+            <!-- Sample Space Top Banner Label -->
+            <rect x="20" y="18" width="215" height="32" rx="8" fill="#0f172a" pointer-events="none" />
+            <text x="127" y="39" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="800" pointer-events="none">
+              SAMPLE SPACE (N = 20)
+            </text>
+
+            <!-- Neither Helper Label (Bottom Center) -->
+            <text id="svgLabelNeither" x="450" y="538" text-anchor="middle" fill="#475569" font-size="13" font-weight="700" pointer-events="none">
+              NEITHER (Outside Circles — Target: 6)
+            </text>
+
+            <!-- Circle Outlines (Crisp Black Borders) -->
+            <circle cx="335" cy="285" r="195" fill="none" stroke="#0f172a" stroke-width="4" pointer-events="none" />
+            <circle cx="565" cy="285" r="195" fill="none" stroke="#0f172a" stroke-width="4" pointer-events="none" />
+
+            <!-- Set A & Set B Titles Above Circles -->
+            <text id="svgTitleSetA" x="285" y="72" text-anchor="middle" fill="#0f172a" font-size="17" font-weight="800" pointer-events="none">
+              SET A: MAMMALS (10)
+            </text>
+            <text id="svgTitleSetB" x="615" y="72" text-anchor="middle" fill="#0f172a" font-size="17" font-weight="800" pointer-events="none">
+              SET B: AQUATIC (8)
+            </text>
+
+            <!-- Subtle Region Watermark Labels -->
+            <text x="235" y="122" text-anchor="middle" fill="#64748b" font-size="12" font-weight="800" pointer-events="none">
+              ONLY A
+            </text>
+            <text x="450" y="145" text-anchor="middle" fill="#334155" font-size="12" font-weight="800" pointer-events="none">
+              BOTH (A∩B)
+            </text>
+            <text x="665" y="122" text-anchor="middle" fill="#64748b" font-size="12" font-weight="800" pointer-events="none">
+              ONLY B
+            </text>
+
+            <!-- Layer for Placed Item Cards inside the SVG -->
+            <g id="placedItemsSvgLayer" pointer-events="none"></g>
+          </svg>
+        </div>
+
+        <!-- Touch/Accessibility Quick Place Buttons -->
+        <div class="mt-2.5 grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <button onclick="placeSelectedIntoRegion('onlyA')"
+            class="py-1.5 px-2 rounded-lg bg-slate-100 hover:bg-blue-100 text-slate-900 font-bold text-xs border border-slate-400 transition">
+            Place in Only A
+          </button>
+          <button onclick="placeSelectedIntoRegion('both')"
+            class="py-1.5 px-2 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-900 font-bold text-xs border border-slate-400 transition">
+            Place in Overlap (Both)
+          </button>
+          <button onclick="placeSelectedIntoRegion('onlyB')"
+            class="py-1.5 px-2 rounded-lg bg-slate-100 hover:bg-purple-100 text-slate-900 font-bold text-xs border border-slate-400 transition">
+            Place in Only B
+          </button>
+          <button onclick="placeSelectedIntoRegion('neither')"
+            class="py-1.5 px-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-900 font-bold text-xs border border-slate-400 transition">
+            Place in Neither
+          </button>
+        </div>
+      </section>
+
+      <!-- RIGHT PANEL (5 COLS): STEP 2 — VENN DIAGRAM TYPE-IN PROBABILITY CHALLENGE -->
+      <section class="lg:col-span-5 bg-white rounded-2xl border-2 border-slate-900 p-4 sm:p-5 shadow-md flex flex-col gap-4">
+        <div class="flex items-center justify-between border-b-2 border-slate-200 pb-2.5">
+          <div>
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-600">
+              Step 2 • Probability Type-In Quiz
+            </span>
+            <h2 class="text-lg sm:text-xl font-bold text-slate-900">
+              Venn Diagram Type Challenge
+            </h2>
+          </div>
+          <button id="btnStartQuizNow" onclick="unlockQuizEarly()"
+            class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs border border-slate-300">
+            Start Quiz Now
+          </button>
+        </div>
+
+        <!-- 6 Diagram Type Selector Pills -->
+        <div>
+          <p class="text-xs font-bold text-slate-500 mb-1.5">Select any of the 6 Venn Diagram Types:</p>
+          <div id="quizTypePills" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Active Question Prompt Box -->
+        <div class="bg-slate-50 rounded-2xl border-2 border-slate-800 p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <span id="quizTypeTitleBadge" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-extrabold tracking-wide">
+              1. AND (A ∩ B) — OVERLAP
+            </span>
+            <span id="quizSolvedIndicator" class="text-xs font-extrabold text-slate-500">
+              Unsolved
+            </span>
+          </div>
+
+          <p id="quizPromptQuestion" class="text-sm sm:text-base font-bold text-slate-900 leading-snug">
+            What is the probability of picking an animal that is BOTH a mammal AND aquatic?
+          </p>
+
+          <!-- Type-In Answer Form -->
+          <form onsubmit="submitTypedAnswer(event)" class="flex flex-col sm:flex-row gap-2">
+            <input
+              id="probabilityInput"
+              type="text"
+              autocomplete="off"
+              placeholder="Type answer (e.g., 4/20)"
+              class="flex-1 px-3.5 py-2.5 rounded-xl border-2 border-slate-900 bg-white text-slate-900 font-extrabold text-base focus:outline-none focus:ring-4 focus:ring-blue-300"
+            />
+            <button type="submit"
+              class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-sm border-2 border-slate-950 shadow transition">
+              Check Answer
+            </button>
+          </form>
+
+          <!-- Helper & Visual Region Shading Controls -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <button type="button" onclick="toggleRegionShadeHint()"
+              class="text-xs font-bold text-indigo-700 hover:text-indigo-900 underline">
+              👁️ Show / Hide Shaded Region on Diagram
+            </button>
+            <div class="flex gap-1.5">
+              <button type="button" onclick="navigateQuestion(-1)"
+                class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-200 border border-slate-400 text-xs font-bold">
+                ◀ Prev
+              </button>
+              <button type="button" onclick="navigateQuestion(1)"
+                class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-200 border border-slate-400 text-xs font-bold">
+                Next ▶
+              </button>
+              <button type="button" onclick="randomQuestion()"
+                class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 border border-amber-400 text-amber-950 text-xs font-bold">
+                🎲 Random
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Answer Result & Formula Breakdown Card -->
+        <div id="quizFeedbackCard" class="hidden rounded-2xl border-2 p-3.5 text-sm">
+          <p id="quizFeedbackHeading" class="font-extrabold mb-1"></p>
+          <p id="quizFeedbackDetail" class="text-xs sm:text-sm font-medium leading-relaxed"></p>
+          <div id="quizFormulaBox" class="hidden mt-2 pt-2 border-t border-emerald-300 font-mono text-xs font-bold text-emerald-950"></div>
+        </div>
+
+        <!-- Constant Deck Math Summary Footer -->
+        <div class="bg-slate-100 rounded-xl p-3 border border-slate-300 text-xs text-slate-700 flex flex-wrap justify-between gap-2 font-semibold">
+          <span>Total = 20</span>
+          <span>Set A = 10</span>
+          <span>Set B = 8</span>
+          <span>Both = 4</span>
+          <span>Neither = 6</span>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- SIDE-BY-SIDE 3-DECK COMPARISON MODAL -->
+  <div id="compareModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-3xl border-4 border-slate-900 max-w-5xl w-full max-h-[92vh] overflow-y-auto p-5 sm:p-6 shadow-2xl">
+      <div class="flex items-center justify-between border-b-2 border-slate-200 pb-3 mb-4">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-bold text-slate-900">
+            ⚖️ Side-by-Side Comparison: Animals vs. Colored Marbles vs. Shapes
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-600">
+            All three 20-item sets share the exact same Venn structure (Only A = 6, Both = 4, Only B = 4, Neither = 6) and identical probabilities!
+          </p>
+        </div>
+        <button onclick="toggleCompareModal(false)"
+          class="w-9 h-9 rounded-xl bg-slate-200 hover:bg-slate-300 font-black text-slate-800 text-lg">
+          ✕
+        </button>
+      </div>
+
+      <!-- 3-Column Deck Structure Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-5">
+        <div class="rounded-2xl border-2 border-slate-800 bg-slate-50 p-3.5">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="font-bold text-base text-slate-900">🐾 Deck 1: Animals</h3>
+            <button onclick="selectDeckFromModal('animals')" class="text-xs font-bold bg-blue-600 text-white px-2.5 py-1 rounded-lg">Load Deck</button>
+          </div>
+          <ul class="text-xs space-y-1.5 text-slate-700">
+            <li><b>Only A (6):</b> Bear, Deer, Wolf, Fox, Rabbit, Squirrel</li>
+            <li><b>Both A∩B (4):</b> Dolphin, Seal, Otter, Beaver</li>
+            <li><b>Only B (4):</b> Shark, Octopus, Crab, Fish</li>
+            <li><b>Neither (6):</b> Eagle, Owl, Snake, Tortoise, Toad, Butterfly</li>
+          </ul>
+        </div>
+
+        <div class="rounded-2xl border-2 border-slate-800 bg-slate-50 p-3.5">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="font-bold text-base text-slate-900">🔮 Deck 2: Colored Marbles</h3>
+            <button onclick="selectDeckFromModal('marbles')" class="text-xs font-bold bg-blue-600 text-white px-2.5 py-1 rounded-lg">Load Deck</button>
+          </div>
+          <ul class="text-xs space-y-1.5 text-slate-700">
+            <li><b>Only A (6):</b> 6 Solid Blue marbles</li>
+            <li><b>Both A∩B (4):</b> 4 Blue marbles with white stripes</li>
+            <li><b>Only B (4):</b> 4 Red-striped marbles</li>
+            <li><b>Neither (6):</b> 3 Plain Yellow + 3 Plain Green marbles</li>
+          </ul>
+        </div>
+
+        <div class="rounded-2xl border-2 border-slate-800 bg-slate-50 p-3.5">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="font-bold text-base text-slate-900">🔷 Deck 3: Shapes</h3>
+            <button onclick="selectDeckFromModal('shapes')" class="text-xs font-bold bg-blue-600 text-white px-2.5 py-1 rounded-lg">Load Deck</button>
+          </div>
+          <ul class="text-xs space-y-1.5 text-slate-700">
+            <li><b>Only A (6):</b> Solid Square, Rectangle, Diamond, Trapezoid, Parallelogram, Kite</li>
+            <li><b>Both A∩B (4):</b> Striped Square, Rectangle, Diamond, Trapezoid</li>
+            <li><b>Only B (4):</b> Striped Circle, Triangle, Pentagon, Hexagon</li>
+            <li><b>Neither (6):</b> Solid Circle, Triangle, Star, Oval, Pentagon, Heart</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Unified 6-Type Probability Comparison Table -->
+      <div class="overflow-x-auto rounded-2xl border-2 border-slate-800">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="bg-slate-900 text-white">
+              <th class="p-2.5">Venn Diagram Type</th>
+              <th class="p-2.5">Shaded Regions</th>
+              <th class="p-2.5">Formula</th>
+              <th class="p-2.5">Exact Answer (All 3 Decks)</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200 bg-white font-medium">
+            <tr>
+              <td class="p-2.5 font-extrabold text-slate-900">1. AND (A ∩ B) — Overlap</td>
+              <td class="p-2.5">Center lens only</td>
+              <td class="p-2.5 font-mono">Overlap / Total</td>
+              <td class="p-2.5 font-extrabold text-blue-700">4/20 = 0.20 = 20%</td>
+            </tr>
+            <tr>
+              <td class="p-2.5 font-extrabold text-slate-900">2. OR (A ∪ B) — Union</td>
+              <td class="p-2.5">Only A + Both + Only B</td>
+              <td class="p-2.5 font-mono">P(A) + P(B) - P(A ∩ B)</td>
+              <td class="p-2.5 font-extrabold text-blue-700">14/20 = 0.70 = 70%</td>
+            </tr>
+            <tr>
+              <td class="p-2.5 font-extrabold text-slate-900">3. NOT (A') — Complement</td>
+              <td class="p-2.5">Only B + Neither</td>
+              <td class="p-2.5 font-mono">1 - P(A) = 1 - 10/20</td>
+              <td class="p-2.5 font-extrabold text-blue-700">10/20 = 0.50 = 50%</td>
+            </tr>
+            <tr>
+              <td class="p-2.5 font-extrabold text-slate-900">4. ONLY A — Difference</td>
+              <td class="p-2.5">Left crescent only</td>
+              <td class="p-2.5 font-mono">P(A) - P(A ∩ B) = 10/20 - 4/20</td>
+              <td class="p-2.5 font-extrabold text-blue-700">6/20 = 0.30 = 30%</td>
+            </tr>
+            <tr>
+              <td class="p-2.5 font-extrabold text-slate-900">5. NEITHER — Outside</td>
+              <td class="p-2.5">Outside both circles</td>
+              <td class="p-2.5 font-mono">Total - (A ∪ B) = 1 - 14/20</td>
+              <td class="p-2.5 font-extrabold text-blue-700">6/20 = 0.30 = 30%</td>
+            </tr>
+            <tr>
+              <td class="p-2.5 font-extrabold text-slate-900">6. AT LEAST ONE</td>
+              <td class="p-2.5">Only A + Both + Only B</td>
+              <td class="p-2.5 font-mono">1 - P(Neither) = 1 - 6/20</td>
+              <td class="p-2.5 font-extrabold text-blue-700">14/20 = 0.70 = 70%</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="mt-4 text-right">
+        <button onclick="toggleCompareModal(false)"
+          class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm">
+          Close Comparison
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * 1. AUDIO FEEDBACK (WEB AUDIO API)
+     *************************************************************************/
+    let soundOn = true;
+    let audioCtx = null;
+
+    function playTone(kind) {
+      if (!soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (kind === 'snap') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(780, now + 0.12);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+          osc.start(now);
+          osc.stop(now + 0.14);
+        } else if (kind === 'win') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.08);
+          osc.frequency.setValueAtTime(783.99, now + 0.16);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+          osc.start(now);
+          osc.stop(now + 0.34);
+        } else if (kind === 'error') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(200, now);
+          osc.frequency.linearRampToValueAtTime(140, now + 0.22);
+          gain.gain.setValueAtTime(0.1, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
+          osc.start(now);
+          osc.stop(now + 0.23);
+        }
+      } catch (e) {}
+    }
+
+    function toggleSound() {
+      soundOn = !soundOn;
+      document.getElementById('btnSound').textContent = soundOn ? '🔊' : '🔇';
+    }
+
+    function toggleGreyscale() {
+      document.body.classList.toggle('greyscale-mode');
+      const active = document.body.classList.contains('greyscale-mode');
+      const btn = document.getElementById('btnGreyscale');
+      btn.classList.toggle('bg-white', active);
+      btn.classList.toggle('text-slate-950', active);
+    }
+
+    /*************************************************************************
+     * 2. INLINE SVG ARTWORK FOR ANIMALS, COLORED MARBLES, AND SHAPES
+     *************************************************************************/
+    function animalGraphic(id) {
+      const map = {
+        bear: `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="18" cy="18" r="7" fill="#92400e" stroke="#0f172a" stroke-width="2.5"/><circle cx="46" cy="18" r="7" fill="#92400e" stroke="#0f172a" stroke-width="2.5"/><circle cx="32" cy="34" r="19" fill="#b45309" stroke="#0f172a" stroke-width="2.5"/><ellipse cx="32" cy="40" rx="8" ry="6" fill="#fde68a"/><circle cx="25" cy="30" r="2.5" fill="#0f172a"/><circle cx="39" cy="30" r="2.5" fill="#0f172a"/><circle cx="32" cy="37" r="3" fill="#0f172a"/></svg>`,
+        deer: `<svg viewBox="0 0 64 64" class="w-full h-full"><path d="M22 18 L16 6 M20 12 L13 11 M42 18 L48 6 M44 12 L51 11" stroke="#78350f" stroke-width="2.5" stroke-linecap="round"/><path d="M20 22 Q32 16 44 22 L40 48 Q32 54 24 48 Z" fill="#d97706" stroke="#0f172a" stroke-width="2.5"/><circle cx="26" cy="31" r="2.5" fill="#0f172a"/><circle cx="38" cy="31" r="2.5" fill="#0f172a"/><circle cx="32" cy="44" r="3" fill="#0f172a"/></svg>`,
+        wolf: `<svg viewBox="0 0 64 64" class="w-full h-full"><polygon points="16,24 20,8 28,20" fill="#64748b" stroke="#0f172a" stroke-width="2.5"/><polygon points="48,24 44,8 36,20" fill="#64748b" stroke="#0f172a" stroke-width="2.5"/><path d="M16 24 L32 18 L48 24 L46 42 L32 52 L18 42 Z" fill="#94a3b8" stroke="#0f172a" stroke-width="2.5"/><polygon points="22,36 32,52 42,36 32,33" fill="#f1f5f9"/><circle cx="25" cy="29" r="2.3" fill="#0f172a"/><circle cx="39" cy="29" r="2.3" fill="#0f172a"/><circle cx="32" cy="45" r="3" fill="#0f172a"/></svg>`,
+        fox: `<svg viewBox="0 0 64 64" class="w-full h-full"><polygon points="15,24 19,8 28,20" fill="#ea580c" stroke="#0f172a" stroke-width="2.5"/><polygon points="49,24 45,8 36,20" fill="#ea580c" stroke="#0f172a" stroke-width="2.5"/><path d="M15 24 L32 18 L49 24 L46 40 L32 52 L18 40 Z" fill="#f97316" stroke="#0f172a" stroke-width="2.5"/><path d="M18 36 Q26 36 32 52 Q38 36 46 36 L44 41 L32 52 L20 41 Z" fill="#ffffff"/><circle cx="25" cy="30" r="2.3" fill="#0f172a"/><circle cx="39" cy="30" r="2.3" fill="#0f172a"/><circle cx="32" cy="48" r="3" fill="#0f172a"/></svg>`,
+        rabbit: `<svg viewBox="0 0 64 64" class="w-full h-full"><ellipse cx="24" cy="16" rx="4.5" ry="12" fill="#e2e8f0" stroke="#0f172a" stroke-width="2.3"/><ellipse cx="40" cy="16" rx="4.5" ry="12" fill="#e2e8f0" stroke="#0f172a" stroke-width="2.3"/><circle cx="32" cy="38" r="16" fill="#f1f5f9" stroke="#0f172a" stroke-width="2.5"/><circle cx="26" cy="35" r="2.3" fill="#0f172a"/><circle cx="38" cy="35" r="2.3" fill="#0f172a"/><polygon points="29,41 35,41 32,44" fill="#f472b6"/></svg>`,
+        squirrel: `<svg viewBox="0 0 64 64" class="w-full h-full"><path d="M40 46 Q58 46 56 26 Q54 12 42 16 Q36 18 38 28" fill="#b45309" stroke="#0f172a" stroke-width="2.5"/><circle cx="25" cy="24" r="10" fill="#d97706" stroke="#0f172a" stroke-width="2.3"/><ellipse cx="26" cy="42" rx="11" ry="12" fill="#d97706" stroke="#0f172a" stroke-width="2.3"/><circle cx="22" cy="22" r="2" fill="#0f172a"/></svg>`,
+        dolphin: `<svg viewBox="0 0 64 64" class="w-full h-full"><path d="M12 36 Q20 16 42 20 Q52 22 56 30 L60 32 L54 35 Q42 36 28 38 L22 46 L19 39 Q12 40 8 44 L10 38 Z" fill="#38bdf8" stroke="#0f172a" stroke-width="2.5"/><path d="M30 20 L26 11 L36 19" fill="#0284c7" stroke="#0f172a" stroke-width="2"/><circle cx="47" cy="27" r="2" fill="#0f172a"/></svg>`,
+        seal: `<svg viewBox="0 0 64 64" class="w-full h-full"><path d="M16 46 Q18 20 32 18 Q46 20 48 46 L54 50 L10 50 Z" fill="#94a3b8" stroke="#0f172a" stroke-width="2.5"/><circle cx="27" cy="26" r="2.3" fill="#0f172a"/><circle cx="37" cy="26" r="2.3" fill="#0f172a"/><ellipse cx="32" cy="32" rx="5" ry="3.5" fill="#cbd5e1"/><circle cx="32" cy="30" r="2" fill="#0f172a"/></svg>`,
+        otter: `<svg viewBox="0 0 64 64" class="w-full h-full"><ellipse cx="32" cy="36" rx="18" ry="15" fill="#78350f" stroke="#0f172a" stroke-width="2.5"/><ellipse cx="32" cy="38" rx="12" ry="9" fill="#fde68a"/><circle cx="16" cy="27" r="4" fill="#78350f" stroke="#0f172a" stroke-width="2"/><circle cx="48" cy="27" r="4" fill="#78350f" stroke="#0f172a" stroke-width="2"/><circle cx="26" cy="33" r="2.3" fill="#0f172a"/><circle cx="38" cy="33" r="2.3" fill="#0f172a"/><ellipse cx="32" cy="37" rx="3.5" ry="2.5" fill="#0f172a"/></svg>`,
+        beaver: `<svg viewBox="0 0 64 64" class="w-full h-full"><ellipse cx="50" cy="44" rx="9" ry="5" transform="rotate(-20 50 44)" fill="#475569" stroke="#0f172a" stroke-width="2.3"/><circle cx="28" cy="34" r="16" fill="#92400e" stroke="#0f172a" stroke-width="2.5"/><rect x="24" y="40" width="3.5" height="6" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/><rect x="28.5" y="40" width="3.5" height="6" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/><circle cx="23" cy="29" r="2.2" fill="#0f172a"/><circle cx="33" cy="29" r="2.2" fill="#0f172a"/></svg>`,
+        shark: `<svg viewBox="0 0 64 64" class="w-full h-full"><path d="M8 34 Q24 20 48 26 L58 18 L54 32 L58 44 L48 38 Q24 44 8 34 Z" fill="#64748b" stroke="#0f172a" stroke-width="2.5"/><polygon points="28,23 33,10 39,24" fill="#475569" stroke="#0f172a" stroke-width="2.2"/><circle cx="17" cy="31" r="2" fill="#0f172a"/></svg>`,
+        octopus: `<svg viewBox="0 0 64 64" class="w-full h-full"><path d="M20 34 Q18 12 32 12 Q46 12 44 34 Z" fill="#ec4899" stroke="#0f172a" stroke-width="2.5"/><path d="M22 34 Q12 42 14 50 M27 34 Q22 46 24 52 M37 34 Q42 46 40 52 M42 34 Q52 42 50 50" fill="none" stroke="#ec4899" stroke-width="4.5" stroke-linecap="round"/><circle cx="27" cy="26" r="2.3" fill="#0f172a"/><circle cx="37" cy="26" r="2.3" fill="#0f172a"/></svg>`,
+        crab: `<svg viewBox="0 0 64 64" class="w-full h-full"><ellipse cx="32" cy="36" rx="16" ry="11" fill="#ef4444" stroke="#0f172a" stroke-width="2.5"/><path d="M18 28 Q10 18 16 12 Q22 14 20 22 M46 28 Q54 18 48 12 Q42 14 44 22" fill="#ef4444" stroke="#0f172a" stroke-width="2.2"/><path d="M16 36 L8 42 M18 41 L11 48 M48 36 L56 42 M46 41 L53 48" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round"/><circle cx="27" cy="31" r="2" fill="#0f172a"/><circle cx="37" cy="31" r="2" fill="#0f172a"/></svg>`,
+        fish: `<svg viewBox="0 0 64 64" class="w-full h-full"><path d="M10 32 Q24 16 44 28 L56 18 L52 32 L56 46 L44 36 Q24 48 10 32 Z" fill="#f59e0b" stroke="#0f172a" stroke-width="2.5"/><circle cx="20" cy="29" r="2.5" fill="#0f172a"/></svg>`,
+        eagle: `<svg viewBox="0 0 64 64" class="w-full h-full"><path d="M6 26 Q20 14 32 26 Q44 14 58 26 L46 36 L32 48 L18 36 Z" fill="#78350f" stroke="#0f172a" stroke-width="2.3"/><circle cx="32" cy="24" r="8" fill="#ffffff" stroke="#0f172a" stroke-width="2"/><polygon points="29,26 35,26 32,33" fill="#facc15" stroke="#0f172a" stroke-width="1.5"/></svg>`,
+        owl: `<svg viewBox="0 0 64 64" class="w-full h-full"><ellipse cx="32" cy="35" rx="16" ry="19" fill="#92400e" stroke="#0f172a" stroke-width="2.5"/><circle cx="25" cy="27" r="6.5" fill="#fef3c7" stroke="#0f172a" stroke-width="2"/><circle cx="39" cy="27" r="6.5" fill="#fef3c7" stroke="#0f172a" stroke-width="2"/><circle cx="25" cy="27" r="2.5" fill="#0f172a"/><circle cx="39" cy="27" r="2.5" fill="#0f172a"/><polygon points="29,32 35,32 32,38" fill="#f59e0b"/></svg>`,
+        snake: `<svg viewBox="0 0 64 64" class="w-full h-full"><path d="M16 48 Q46 48 44 38 Q42 30 24 30 Q14 30 16 20 Q18 12 36 14" fill="none" stroke="#16a34a" stroke-width="7" stroke-linecap="round"/><circle cx="38" cy="14" r="5.5" fill="#16a34a" stroke="#0f172a" stroke-width="2"/><path d="M43 14 L50 12 M43 14 L50 17" stroke="#ef4444" stroke-width="1.8"/></svg>`,
+        tortoise: `<svg viewBox="0 0 64 64" class="w-full h-full"><path d="M14 40 Q16 18 34 18 Q50 18 50 40 Z" fill="#65a30d" stroke="#0f172a" stroke-width="2.5"/><path d="M24 20 L22 39 M38 20 L40 39 M16 30 L48 30" stroke="#365314" stroke-width="2"/><circle cx="53" cy="36" r="5" fill="#a3e635" stroke="#0f172a" stroke-width="2"/><rect x="18" y="40" width="6" height="8" rx="2" fill="#a3e635" stroke="#0f172a" stroke-width="2"/><rect x="38" y="40" width="6" height="8" rx="2" fill="#a3e635" stroke="#0f172a" stroke-width="2"/></svg>`,
+        toad: `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="23" cy="21" r="6" fill="#84cc16" stroke="#0f172a" stroke-width="2.3"/><circle cx="41" cy="21" r="6" fill="#84cc16" stroke="#0f172a" stroke-width="2.3"/><circle cx="23" cy="21" r="2.3" fill="#0f172a"/><circle cx="41" cy="21" r="2.3" fill="#0f172a"/><ellipse cx="32" cy="36" rx="18" ry="14" fill="#65a30d" stroke="#0f172a" stroke-width="2.5"/><circle cx="24" cy="33" r="1.8" fill="#365314"/><circle cx="38" cy="31" r="2" fill="#365314"/></svg>`,
+        butterfly: `<svg viewBox="0 0 64 64" class="w-full h-full"><ellipse cx="20" cy="24" rx="12" ry="10" fill="#f59e0b" stroke="#0f172a" stroke-width="2.2"/><ellipse cx="44" cy="24" rx="12" ry="10" fill="#f59e0b" stroke="#0f172a" stroke-width="2.2"/><ellipse cx="22" cy="41" rx="9" ry="8" fill="#fbbf24" stroke="#0f172a" stroke-width="2.2"/><ellipse cx="42" cy="41" rx="9" ry="8" fill="#fbbf24" stroke="#0f172a" stroke-width="2.2"/><rect x="30" y="16" width="4" height="32" rx="2" fill="#0f172a"/></svg>`
+      };
+      return map[id] || '';
+    }
+
+    function marbleGraphic(kind, uid) {
+      const cid = `mc-${uid}`;
+      if (kind === 'solidBlue') {
+        return `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="32" cy="32" r="22" fill="#2563eb" stroke="#0f172a" stroke-width="2.8"/><ellipse cx="24" cy="22" rx="6" ry="3.5" transform="rotate(-30 24 22)" fill="#ffffff" opacity="0.8"/></svg>`;
+      }
+      if (kind === 'blueStriped') {
+        return `<svg viewBox="0 0 64 64" class="w-full h-full"><defs><clipPath id="${cid}"><circle cx="32" cy="32" r="22"/></clipPath></defs><circle cx="32" cy="32" r="22" fill="#1d4ed8"/><g clip-path="url(#${cid})"><path d="M10 19 Q32 27 54 19" fill="none" stroke="#ffffff" stroke-width="4.5"/><path d="M10 32 Q32 40 54 32" fill="none" stroke="#ffffff" stroke-width="4.5"/><path d="M10 45 Q32 53 54 45" fill="none" stroke="#ffffff" stroke-width="4.5"/></g><circle cx="32" cy="32" r="22" fill="none" stroke="#0f172a" stroke-width="2.8"/></svg>`;
+      }
+      if (kind === 'redStriped') {
+        return `<svg viewBox="0 0 64 64" class="w-full h-full"><defs><clipPath id="${cid}"><circle cx="32" cy="32" r="22"/></clipPath></defs><circle cx="32" cy="32" r="22" fill="#f8fafc"/><g clip-path="url(#${cid})"><path d="M10 19 Q32 27 54 19" fill="none" stroke="#dc2626" stroke-width="4.5"/><path d="M10 32 Q32 40 54 32" fill="none" stroke="#dc2626" stroke-width="4.5"/><path d="M10 45 Q32 53 54 45" fill="none" stroke="#dc2626" stroke-width="4.5"/></g><circle cx="32" cy="32" r="22" fill="none" stroke="#0f172a" stroke-width="2.8"/></svg>`;
+      }
+      if (kind === 'plainYellow') {
+        return `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="32" cy="32" r="22" fill="#facc15" stroke="#0f172a" stroke-width="2.8"/><ellipse cx="24" cy="22" rx="6" ry="3.5" transform="rotate(-30 24 22)" fill="#fef9c3" opacity="0.85"/></svg>`;
+      }
+      return `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="32" cy="32" r="22" fill="#22c55e" stroke="#0f172a" stroke-width="2.8"/><ellipse cx="24" cy="22" rx="6" ry="3.5" transform="rotate(-30 24 22)" fill="#dcfce7" opacity="0.85"/></svg>`;
+    }
+
+    function shapeGraphic(shapeType, striped, uid) {
+      const pid = `sp-${uid}`;
+      const fill = striped ? `url(#${pid})` : '#60a5fa';
+      const pat = striped ? `<defs><pattern id="${pid}" width="8" height="8" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#ffffff"/><line x1="0" y1="0" x2="0" y2="8" stroke="#0f172a" stroke-width="4"/></pattern></defs>` : '';
+      const shapes = {
+        square: `<rect x="14" y="14" width="36" height="36" fill="${fill}" stroke="#0f172a" stroke-width="3"/>`,
+        rectangle: `<rect x="8" y="18" width="48" height="28" fill="${fill}" stroke="#0f172a" stroke-width="3"/>`,
+        diamond: `<polygon points="32,10 52,32 32,54 12,32" fill="${fill}" stroke="#0f172a" stroke-width="3"/>`,
+        trapezoid: `<polygon points="18,16 46,16 54,48 10,48" fill="${fill}" stroke="#0f172a" stroke-width="3"/>`,
+        parallelogram: `<polygon points="18,16 54,16 46,48 10,48" fill="${fill}" stroke="#0f172a" stroke-width="3"/>`,
+        kite: `<polygon points="32,8 50,26 32,56 14,26" fill="${fill}" stroke="#0f172a" stroke-width="3"/>`,
+        circle: `<circle cx="32" cy="32" r="21" fill="${fill}" stroke="#0f172a" stroke-width="3"/>`,
+        triangle: `<polygon points="32,11 54,50 10,50" fill="${fill}" stroke="#0f172a" stroke-width="3"/>`,
+        pentagon: `<polygon points="32,10 53,26 45,51 19,51 11,26" fill="${fill}" stroke="#0f172a" stroke-width="3"/>`,
+        hexagon: `<polygon points="32,10 51,21 51,43 32,54 13,43 13,21" fill="${fill}" stroke="#0f172a" stroke-width="3"/>`,
+        star: `<polygon points="32,9 39,24 55,26 43,37 46,53 32,45 18,53 21,37 9,26 25,24" fill="${fill}" stroke="#0f172a" stroke-width="2.6"/>`,
+        oval: `<ellipse cx="32" cy="32" rx="24" ry="15" fill="${fill}" stroke="#0f172a" stroke-width="3"/>`,
+        heart: `<path d="M32 52 C14 40 10 24 20 16 C26 11 32 17 32 21 C32 17 38 11 44 16 C54 24 50 40 32 52 Z" fill="${fill}" stroke="#0f172a" stroke-width="3"/>`
+      };
+      return `<svg viewBox="0 0 64 64" class="w-full h-full">${pat}${shapes[shapeType]}</svg>`;
+    }
+
+    /*************************************************************************
+     * 3. DECK DEFINITIONS (20 ITEMS EACH) & NON-OVERLAPPING VENN COORDINATES
+     *************************************************************************/
+    const REGION_SLOTS = {
+      // 6 non-overlapping centers inside Left Crescent (Only A: inside circle (335,285,195), outside (565,285,195))
+      onlyA: [
+        { x: 245, y: 175 },
+        { x: 315, y: 155 },
+        { x: 205, y: 265 },
+        { x: 280, y: 270 },
+        { x: 235, y: 365 },
+        { x: 310, y: 400 }
+      ],
+      // 4 non-overlapping centers inside Overlap Lens (Both A ∩ B: x=450, y from 180 to 405)
+      both: [
+        { x: 450, y: 195 },
+        { x: 422, y: 275 },
+        { x: 478, y: 275 },
+        { x: 450, y: 365 }
+      ],
+      // 4 non-overlapping centers inside Right Crescent (Only B: inside circle (565,285,195), outside (335,285,195))
+      onlyB: [
+        { x: 635, y: 185 },
+        { x: 685, y: 275 },
+        { x: 605, y: 300 },
+        { x: 645, y: 390 }
+      ],
+      // 6 non-overlapping centers inside Sample Space outside both circles (Neither)
+      neither: [
+        { x: 75,  y: 120 },
+        { x: 825, y: 120 },
+        { x: 68,  y: 285 },
+        { x: 832, y: 285 },
+        { x: 85,  y: 475 },
+        { x: 815, y: 475 }
+      ]
+    };
+
+    const DECKS = {
+      animals: {
+        id: 'animals',
+        title: 'Sample Space (N = 20): Animals',
+        setATitle: 'SET A: MAMMALS (10)',
+        setBTitle: 'SET B: AQUATIC (8)',
+        setAWord: 'a mammal',
+        setBWord: 'aquatic',
+        itemNoun: 'an animal',
+        items: [
+          { id: 'an1', name: 'Bear', zone: 'onlyA', hint: 'Bear is a land mammal — place it in Only A!', svg: () => animalGraphic('bear') },
+          { id: 'an2', name: 'Deer', zone: 'onlyA', hint: 'Deer is a land mammal — place it in Only A!', svg: () => animalGraphic('deer') },
+          { id: 'an3', name: 'Wolf', zone: 'onlyA', hint: 'Wolf is a land mammal — place it in Only A!', svg: () => animalGraphic('wolf') },
+          { id: 'an4', name: 'Fox', zone: 'onlyA', hint: 'Fox is a land mammal — place it in Only A!', svg: () => animalGraphic('fox') },
+          { id: 'an5', name: 'Rabbit', zone: 'onlyA', hint: 'Rabbit is a land mammal — place it in Only A!', svg: () => animalGraphic('rabbit') },
+          { id: 'an6', name: 'Squirrel', zone: 'onlyA', hint: 'Squirrel is a land mammal — place it in Only A!', svg: () => animalGraphic('squirrel') },
+          { id: 'an7', name: 'Dolphin', zone: 'both', hint: 'Dolphin is BOTH a mammal and aquatic — place it in the center overlap!', svg: () => animalGraphic('dolphin') },
+          { id: 'an8', name: 'Seal', zone: 'both', hint: 'Seal is BOTH a mammal and aquatic — place it in the center overlap!', svg: () => animalGraphic('seal') },
+          { id: 'an9', name: 'Otter', zone: 'both', hint: 'Otter is BOTH a mammal and aquatic — place it in the center overlap!', svg: () => animalGraphic('otter') },
+          { id: 'an10', name: 'Beaver', zone: 'both', hint: 'Beaver is BOTH a mammal and aquatic — place it in the center overlap!', svg: () => animalGraphic('beaver') },
+          { id: 'an11', name: 'Shark', zone: 'onlyB', hint: 'Shark is aquatic, not a mammal — place it in Only B!', svg: () => animalGraphic('shark') },
+          { id: 'an12', name: 'Octopus', zone: 'onlyB', hint: 'Octopus is aquatic, not a mammal — place it in Only B!', svg: () => animalGraphic('octopus') },
+          { id: 'an13', name: 'Crab', zone: 'onlyB', hint: 'Crab is aquatic, not a mammal — place it in Only B!', svg: () => animalGraphic('crab') },
+          { id: 'an14', name: 'Fish', zone: 'onlyB', hint: 'Fish is aquatic, not a mammal — place it in Only B!', svg: () => animalGraphic('fish') },
+          { id: 'an15', name: 'Eagle', zone: 'neither', hint: 'Eagle is a bird — neither a mammal nor aquatic! Place in Neither.', svg: () => animalGraphic('eagle') },
+          { id: 'an16', name: 'Owl', zone: 'neither', hint: 'Owl is a bird — neither a mammal nor aquatic! Place in Neither.', svg: () => animalGraphic('owl') },
+          { id: 'an17', name: 'Snake', zone: 'neither', hint: 'Snake is a land reptile — neither a mammal nor aquatic! Place in Neither.', svg: () => animalGraphic('snake') },
+          { id: 'an18', name: 'Tortoise', zone: 'neither', hint: 'Tortoise is a land reptile — neither a mammal nor aquatic! Place in Neither.', svg: () => animalGraphic('tortoise') },
+          { id: 'an19', name: 'Toad', zone: 'neither', hint: 'Toad is a land amphibian — neither a mammal nor aquatic! Place in Neither.', svg: () => animalGraphic('toad') },
+          { id: 'an20', name: 'Butterfly', zone: 'neither', hint: 'Butterfly is an insect — neither a mammal nor aquatic! Place in Neither.', svg: () => animalGraphic('butterfly') }
+        ]
+      },
+      marbles: {
+        id: 'marbles',
+        title: 'Sample Space (N = 20): Colored Marbles',
+        setATitle: 'SET A: BLUE MARBLES (10)',
+        setBTitle: 'SET B: STRIPED MARBLES (8)',
+        setAWord: 'blue',
+        setBWord: 'striped',
+        itemNoun: 'a marble',
+        items: [
+          ...Array.from({ length: 6 }, (_, i) => ({
+            id: `mb-sb${i+1}`,
+            name: `Solid Blue #${i+1}`,
+            zone: 'onlyA',
+            hint: 'Solid Blue has no stripes — place it in Only A!',
+            svg: () => marbleGraphic('solidBlue', `sb${i+1}`)
+          })),
+          ...Array.from({ length: 4 }, (_, i) => ({
+            id: `mb-bs${i+1}`,
+            name: `Blue Striped #${i+1}`,
+            zone: 'both',
+            hint: 'Blue with white stripes is BOTH blue and striped — place it in the center overlap!',
+            svg: () => marbleGraphic('blueStriped', `bs${i+1}`)
+          })),
+          ...Array.from({ length: 4 }, (_, i) => ({
+            id: `mb-rs${i+1}`,
+            name: `Red Striped #${i+1}`,
+            zone: 'onlyB',
+            hint: 'Red-striped marble is striped, not blue — place it in Only B!',
+            svg: () => marbleGraphic('redStriped', `rs${i+1}`)
+          })),
+          ...Array.from({ length: 3 }, (_, i) => ({
+            id: `mb-py${i+1}`,
+            name: `Plain Yellow #${i+1}`,
+            zone: 'neither',
+            hint: 'Plain Yellow is neither blue nor striped — place in Neither!',
+            svg: () => marbleGraphic('plainYellow', `py${i+1}`)
+          })),
+          ...Array.from({ length: 3 }, (_, i) => ({
+            id: `mb-pg${i+1}`,
+            name: `Plain Green #${i+1}`,
+            zone: 'neither',
+            hint: 'Plain Green is neither blue nor striped — place in Neither!',
+            svg: () => marbleGraphic('plainGreen', `pg${i+1}`)
+          }))
+        ]
+      },
+      shapes: {
+        id: 'shapes',
+        title: 'Sample Space (N = 20): Shapes',
+        setATitle: 'SET A: 4-SIDED SHAPES (10)',
+        setBTitle: 'SET B: STRIPED SHAPES (8)',
+        setAWord: '4-sided',
+        setBWord: 'striped',
+        itemNoun: 'a shape',
+        items: [
+          { id: 'sh1', name: 'Solid Square', zone: 'onlyA', hint: 'Solid Square is 4-sided and not striped — place in Only A!', svg: () => shapeGraphic('square', false, 'sh1') },
+          { id: 'sh2', name: 'Solid Rectangle', zone: 'onlyA', hint: 'Solid Rectangle is 4-sided and not striped — place in Only A!', svg: () => shapeGraphic('rectangle', false, 'sh2') },
+          { id: 'sh3', name: 'Solid Diamond', zone: 'onlyA', hint: 'Solid Diamond is 4-sided and not striped — place in Only A!', svg: () => shapeGraphic('diamond', false, 'sh3') },
+          { id: 'sh4', name: 'Solid Trapezoid', zone: 'onlyA', hint: 'Solid Trapezoid is 4-sided and not striped — place in Only A!', svg: () => shapeGraphic('trapezoid', false, 'sh4') },
+          { id: 'sh5', name: 'Solid Parallelogram', zone: 'onlyA', hint: 'Solid Parallelogram is 4-sided and not striped — place in Only A!', svg: () => shapeGraphic('parallelogram', false, 'sh5') },
+          { id: 'sh6', name: 'Solid Kite', zone: 'onlyA', hint: 'Solid Kite is 4-sided and not striped — place in Only A!', svg: () => shapeGraphic('kite', false, 'sh6') },
+          { id: 'sh7', name: 'Striped Square', zone: 'both', hint: 'Striped Square is BOTH 4-sided and striped — place in the center overlap!', svg: () => shapeGraphic('square', true, 'sh7') },
+          { id: 'sh8', name: 'Striped Rectangle', zone: 'both', hint: 'Striped Rectangle is BOTH 4-sided and striped — place in the center overlap!', svg: () => shapeGraphic('rectangle', true, 'sh8') },
+          { id: 'sh9', name: 'Striped Diamond', zone: 'both', hint: 'Striped Diamond is BOTH 4-sided and striped — place in the center overlap!', svg: () => shapeGraphic('diamond', true, 'sh9') },
+          { id: 'sh10', name: 'Striped Trapezoid', zone: 'both', hint: 'Striped Trapezoid is BOTH 4-sided and striped — place in the center overlap!', svg: () => shapeGraphic('trapezoid', true, 'sh10') },
+          { id: 'sh11', name: 'Striped Circle', zone: 'onlyB', hint: 'Striped Circle is striped, not 4-sided — place in Only B!', svg: () => shapeGraphic('circle', true, 'sh11') },
+          { id: 'sh12', name: 'Striped Triangle', zone: 'onlyB', hint: 'Striped Triangle is striped, not 4-sided — place in Only B!', svg: () => shapeGraphic('triangle', true, 'sh12') },
+          { id: 'sh13', name: 'Striped Pentagon', zone: 'onlyB', hint: 'Striped Pentagon is striped, not 4-sided — place in Only B!', svg: () => shapeGraphic('pentagon', true, 'sh13') },
+          { id: 'sh14', name: 'Striped Hexagon', zone: 'onlyB', hint: 'Striped Hexagon is striped, not 4-sided — place in Only B!', svg: () => shapeGraphic('hexagon', true, 'sh14') },
+          { id: 'sh15', name: 'Solid Circle', zone: 'neither', hint: 'Solid Circle is neither 4-sided nor striped — place in Neither!', svg: () => shapeGraphic('circle', false, 'sh15') },
+          { id: 'sh16', name: 'Solid Triangle', zone: 'neither', hint: 'Solid Triangle is neither 4-sided nor striped — place in Neither!', svg: () => shapeGraphic('triangle', false, 'sh16') },
+          { id: 'sh17', name: 'Solid Star', zone: 'neither', hint: 'Solid Star is neither 4-sided nor striped — place in Neither!', svg: () => shapeGraphic('star', false, 'sh17') },
+          { id: 'sh18', name: 'Solid Oval', zone: 'neither', hint: 'Solid Oval is neither 4-sided nor striped — place in Neither!', svg: () => shapeGraphic('oval', false, 'sh18') },
+          { id: 'sh19', name: 'Solid Pentagon', zone: 'neither', hint: 'Solid Pentagon is neither 4-sided nor striped — place in Neither!', svg: () => shapeGraphic('pentagon', false, 'sh19') },
+          { id: 'sh20', name: 'Solid Heart', zone: 'neither', hint: 'Solid Heart is neither 4-sided nor striped — place in Neither!', svg: () => shapeGraphic('heart', false, 'sh20') }
+        ]
+      }
+    };
+
+    /*************************************************************************
+     * 4. SIX VENN DIAGRAM TYPES & SMART FRACTION / DECIMAL / % VALIDATION
+     *************************************************************************/
+    const DIAGRAM_TYPES = [
+      {
+        key: 'AND',
+        pillLabel: '1. AND (A ∩ B)',
+        fullTitle: '1. AND (A ∩ B) — Overlap',
+        numerator: 4,
+        regions: ['both'],
+        buildPrompt: (d) => `What is the probability of picking ${d.itemNoun} that is BOTH ${d.setAWord} AND ${d.setBWord}?`,
+        formulaText: 'P(A ∩ B) = Overlap / Total = 4/20 = 0.20 = 20%',
+        misconceptionHint: (raw) => {
+          if (raw === '4') return 'Remember to write probability as a fraction out of the Sample Space (20), like 4/20!';
+          if (raw === '14/20' || raw === '18/20') return 'AND (A ∩ B) asks only for the center overlap where BOTH traits are true (4/20).';
+          return 'Count only the items inside the center overlap (A ∩ B) and divide by 20.';
+        }
+      },
+      {
+        key: 'OR',
+        pillLabel: '2. OR (A ∪ B)',
+        fullTitle: '2. OR (A ∪ B) — Union',
+        numerator: 14,
+        regions: ['onlyA', 'both', 'onlyB'],
+        buildPrompt: (d) => `What is the probability of picking ${d.itemNoun} that is ${d.setAWord} OR ${d.setBWord} (or both)?`,
+        formulaText: 'P(A ∪ B) = P(A) + P(B) - P(A ∩ B) = 10/20 + 8/20 - 4/20 = 14/20 = 0.70 = 70%',
+        misconceptionHint: (raw) => {
+          if (raw === '18/20' || raw === '18') return 'Careful! Adding 10 + 8 = 18 counts the 4 overlap items twice. Subtract the overlap: 10 + 8 - 4 = 14/20!';
+          if (raw === '14') return 'Write it as a probability fraction out of 20: 14/20!';
+          return 'Combine Only A (6) + Both (4) + Only B (4) = 14 items out of 20.';
+        }
+      },
+      {
+        key: 'NOT_A',
+        pillLabel: "3. NOT (A')",
+        fullTitle: "3. NOT (A') — Complement",
+        numerator: 10,
+        regions: ['onlyB', 'neither'],
+        buildPrompt: (d) => `What is the probability of picking ${d.itemNoun} that is NOT ${d.setAWord}?`,
+        formulaText: "P(A') = 1 - P(A) = 1 - 10/20 = 10/20 = 0.50 = 50%",
+        misconceptionHint: (raw) => {
+          if (raw === '10') return 'Write your answer as a probability out of the Sample Space (20), such as 10/20!';
+          if (raw === '6/20') return '6/20 is Neither, which is outside both circles. NOT A includes everything outside Circle A: Only B (4) + Neither (6) = 10/20!';
+          return 'Include every item outside Set A: Only B (4) + Neither (6) = 10/20.';
+        }
+      },
+      {
+        key: 'ONLY_A',
+        pillLabel: '4. ONLY A',
+        fullTitle: '4. ONLY A — Difference (A - Both)',
+        numerator: 6,
+        regions: ['onlyA'],
+        buildPrompt: (d) => `What is the probability of picking ${d.itemNoun} that is ONLY ${d.setAWord} (not ${d.setBWord})?`,
+        formulaText: 'P(Only A) = P(A) - P(A ∩ B) = 10/20 - 4/20 = 6/20 = 0.30 = 30%',
+        misconceptionHint: (raw) => {
+          if (raw === '10/20' || raw === '1/2') return '10/20 is all of Set A, which includes the 4 overlap items. Subtract the overlap: 10/20 - 4/20 = 6/20!';
+          if (raw === '6') return 'Write your answer as a probability fraction out of 20: 6/20!';
+          return 'Count only the left crescent of Circle A (excluding the center overlap) out of 20.';
+        }
+      },
+      {
+        key: 'NEITHER',
+        pillLabel: '5. NEITHER',
+        fullTitle: '5. NEITHER — Outside (Total - (A ∪ B))',
+        numerator: 6,
+        regions: ['neither'],
+        buildPrompt: (d) => `What is the probability of picking ${d.itemNoun} that is NEITHER ${d.setAWord} NOR ${d.setBWord}?`,
+        formulaText: 'P(Neither) = 1 - P(A ∪ B) = 1 - 14/20 = 6/20 = 0.30 = 30%',
+        misconceptionHint: (raw) => {
+          if (raw === '6') return 'Write it as a fraction out of the total Sample Space: 6/20!';
+          if (raw === '14/20') return '14/20 are inside the circles (A ∪ B). Subtract from 20/20 to find those outside both circles: 6/20!';
+          return 'Count the items inside the Sample Space rectangle that sit outside both circles (6/20).';
+        }
+      },
+      {
+        key: 'AT_LEAST_ONE',
+        pillLabel: '6. AT LEAST ONE',
+        fullTitle: '6. AT LEAST ONE — 1 - P(Neither)',
+        numerator: 14,
+        regions: ['onlyA', 'both', 'onlyB'],
+        buildPrompt: (d) => `What is the probability of picking ${d.itemNoun} that is AT LEAST ONE: ${d.setAWord} or ${d.setBWord}?`,
+        formulaText: 'P(At Least One) = 1 - P(Neither) = 1 - 6/20 = 14/20 = 0.70 = 70%',
+        misconceptionHint: (raw) => {
+          if (raw === '6/20') return '6/20 is P(Neither). At Least One is the complement: 1 - 6/20 = 14/20!';
+          if (raw === '14') return 'Write your answer as a probability out of 20: 14/20!';
+          return '"At least one" means inside Circle A, Circle B, or Both (14/20).';
+        }
+      }
+    ];
+
+    /*************************************************************************
+     * 5. APPLICATION STATE
+     *************************************************************************/
+    let appState = {
+      deckId: 'animals',
+      unplaced: [],
+      placed: { onlyA: [], both: [], onlyB: [], neither: [] },
+      selectedItemId: null,
+      draggingItemId: null,
+      hoveredZone: null,
+      currentQuestionIdx: 0,
+      solvedKeys: new Set(),
+      showShadedHint: false
+    };
+
+    function shuffle(list) {
+      const a = [...list];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function setStatus(tag, msg, tone = 'info') {
+      const banner = document.getElementById('statusBanner');
+      const tagEl = document.getElementById('statusTag');
+      const msgEl = document.getElementById('statusMessage');
+
+      tagEl.textContent = tag;
+      msgEl.textContent = msg;
+
+      banner.className = 'border-b-2 px-4 py-2.5 transition-colors ';
+      tagEl.className = 'px-2.5 py-0.5 rounded-full text-xs font-extrabold uppercase tracking-wider ';
+
+      if (tone === 'success') {
+        banner.className += 'bg-emerald-50 border-emerald-300';
+        tagEl.className += 'bg-emerald-200 text-emerald-950';
+      } else if (tone === 'error') {
+        banner.className += 'bg-rose-50 border-rose-300';
+        tagEl.className += 'bg-rose-200 text-rose-950';
+      } else {
+        banner.className += 'bg-white border-slate-200';
+        tagEl.className += 'bg-blue-100 text-blue-900';
+      }
+    }
+
+    /*************************************************************************
+     * 6. DECK SWITCHING, RESETTING & AUTO-PLACE
+     *************************************************************************/
+    function switchDeck(deckId) {
+      appState.deckId = deckId;
+      ['animals', 'marbles', 'shapes'].forEach(id => {
+        const tab = document.getElementById(`deckTab-${id}`);
+        if (id === deckId) {
+          tab.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition bg-blue-600 text-white shadow';
+        } else {
+          tab.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition text-slate-300 hover:text-white';
+        }
+      });
+
+      const deck = DECKS[deckId];
+      document.getElementById('diagramHeading').textContent = deck.title;
+      document.getElementById('svgTitleSetA').textContent = deck.setATitle;
+      document.getElementById('svgTitleSetB').textContent = deck.setBTitle;
+
+      resetDeckItems();
+    }
+
+    function resetDeckItems() {
+      const deck = DECKS[appState.deckId];
+      appState.unplaced = shuffle(deck.items);
+      appState.placed = { onlyA: [], both: [], onlyB: [], neither: [] };
+      appState.selectedItemId = null;
+      appState.draggingItemId = null;
+      appState.hoveredZone = null;
+      appState.solvedKeys.clear();
+      appState.showShadedHint = false;
+
+      document.getElementById('quizFeedbackCard').classList.add('hidden');
+      document.getElementById('probabilityInput').value = '';
+
+      renderOutsideTray();
+      renderPlacedSvgItems();
+      updateRegionVisuals();
+      updateHeaderCounters();
+      renderQuizPills();
+      renderActiveQuestion();
+
+      setStatus(
+        'Step 1: Sort',
+        `Drag or click each of the 20 items from the Outside Tray into its matching Venn region inside the Sample Space.`
+      );
+    }
+
+    function autoPlaceAllItems() {
+      const deck = DECKS[appState.deckId];
+      appState.unplaced = [];
+      appState.placed = {
+        onlyA: deck.items.filter(i => i.zone === 'onlyA'),
+        both: deck.items.filter(i => i.zone === 'both'),
+        onlyB: deck.items.filter(i => i.zone === 'onlyB'),
+        neither: deck.items.filter(i => i.zone === 'neither')
+      };
+      appState.selectedItemId = null;
+
+      playTone('snap');
+      renderOutsideTray();
+      renderPlacedSvgItems();
+      updateRegionVisuals();
+      updateHeaderCounters();
+      renderActiveQuestion();
+
+      setStatus(
+        'Step 2: Solve',
+        'All 20 items are placed in the Sample Space! Now answer the 6 Venn diagram probability questions on the right.',
+        'success'
+      );
+      focusQuizInput();
+    }
+
+    function updateHeaderCounters() {
+      const totalPlaced =
+        appState.placed.onlyA.length +
+        appState.placed.both.length +
+        appState.placed.onlyB.length +
+        appState.placed.neither.length;
+
+      document.getElementById('badgePlacedCount').textContent = `Placed in Sample Space: ${totalPlaced} / 20`;
+      document.getElementById('badgeQuizCount').textContent = `Questions Solved: ${appState.solvedKeys.size} / 6`;
+
+      document.getElementById('cnt-onlyA').textContent = appState.placed.onlyA.length;
+      document.getElementById('cnt-both').textContent = appState.placed.both.length;
+      document.getElementById('cnt-onlyB').textContent = appState.placed.onlyB.length;
+      document.getElementById('cnt-neither').textContent = appState.placed.neither.length;
+
+      const trayEl = document.getElementById('outsideTrayGrid');
+      const doneEl = document.getElementById('allPlacedBanner');
+      document.getElementById('outsideTrayTitle').textContent =
+        `Outside Sample Space — Items Ready to Place (${appState.unplaced.length})`;
+
+      if (appState.unplaced.length === 0) {
+        trayEl.classList.add('hidden');
+        doneEl.classList.remove('hidden');
+      } else {
+        trayEl.classList.remove('hidden');
+        doneEl.classList.add('hidden');
+      }
+    }
+
+    /*************************************************************************
+     * 7. OUTSIDE TRAY RENDERING & EUCLIDEAN CIRCLE HIT-TESTING
+     *************************************************************************/
+    function renderOutsideTray() {
+      const grid = document.getElementById('outsideTrayGrid');
+      grid.innerHTML = '';
+
+      appState.unplaced.forEach(item => {
+        const isSelected = appState.selectedItemId === item.id;
+        const card = document.createElement('div');
+        card.className = `tray-card rounded-xl border-2 border-slate-700 bg-slate-50 p-1.5 flex flex-col items-center justify-center cursor-grab active:cursor-grabbing ${
+          isSelected ? 'selected-item' : ''
+        }`;
+        card.draggable = true;
+        card.title = `Drag or click "${item.name}" to place into the Sample Space`;
+
+        card.ondragstart = (e) => {
+          appState.draggingItemId = item.id;
+          appState.selectedItemId = item.id;
+          e.dataTransfer.setData('text/plain', item.id);
+        };
+        card.ondragend = () => {
+          appState.draggingItemId = null;
+          appState.hoveredZone = null;
+          updateRegionVisuals();
+        };
+        card.onclick = () => {
+          appState.selectedItemId = (appState.selectedItemId === item.id) ? null : item.id;
+          renderOutsideTray();
+          if (appState.selectedItemId) {
+            setStatus('Selected', `Selected "${item.name}". Now click its matching region inside the Venn diagram!`);
+          }
+        };
+
+        card.innerHTML = `
+          <div class="w-9 h-9 pointer-events-none">${item.svg()}</div>
+          <span class="text-[10px] font-extrabold text-slate-900 text-center truncate w-full mt-0.5 pointer-events-none">${item.name}</span>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    /**
+     * Exact Euclidean circle-distance hit-testing in SVG (900x560) coordinate space.
+     * Circle A: center (335, 285), radius 195
+     * Circle B: center (565, 285), radius 195
+     */
+    function detectVennRegionFromClientXY(clientX, clientY) {
+      const svg = document.getElementById('vennSvg');
+      const rect = svg.getBoundingClientRect();
+      const svgX = ((clientX - rect.left) / rect.width) * 900;
+      const svgY = ((clientY - rect.top) / rect.height) * 560;
+
+      const distA = Math.hypot(svgX - 335, svgY - 285);
+      const distB = Math.hypot(svgX - 565, svgY - 285);
+      const inA = distA <= 195;
+      const inB = distB <= 195;
+
+      if (inA && inB) return 'both';
+      if (inA) return 'onlyA';
+      if (inB) return 'onlyB';
+      return 'neither';
+    }
+
+    function handleSvgDragOver(event) {
+      event.preventDefault();
+      const zone = detectVennRegionFromClientXY(event.clientX, event.clientY);
+      if (appState.hoveredZone !== zone) {
+        appState.hoveredZone = zone;
+        updateRegionVisuals();
+      }
+    }
+
+    function handleSvgDragLeave() {
+      appState.hoveredZone = null;
+      updateRegionVisuals();
+    }
+
+    function handleSvgDrop(event) {
+      event.preventDefault();
+      const zone = detectVennRegionFromClientXY(event.clientX, event.clientY);
+      appState.hoveredZone = null;
+      const itemId = event.dataTransfer.getData('text/plain') || appState.draggingItemId || appState.selectedItemId;
+      if (itemId) {
+        attemptPlaceItem(itemId, zone);
+      }
+      updateRegionVisuals();
+    }
+
+    function handleSvgClick(event) {
+      const zone = detectVennRegionFromClientXY(event.clientX, event.clientY);
+      if (appState.selectedItemId) {
+        attemptPlaceItem(appState.selectedItemId, zone);
+      } else {
+        const labels = {
+          onlyA: 'Only A (left crescent)',
+          both: 'Both A ∩ B (center overlap)',
+          onlyB: 'Only B (right crescent)',
+          neither: 'Neither (outside both circles)'
+        };
+        setStatus('Tip', `Clicked ${labels[zone]}. Select an item from the Outside Tray above first to place it here!`);
+      }
+    }
+
+    function placeSelectedIntoRegion(zone) {
+      if (!appState.selectedItemId) {
+        setStatus('Select an Item First', 'Click an item in the Outside Tray above, then place it into a Venn region!', 'error');
+        playTone('error');
+        return;
+      }
+      attemptPlaceItem(appState.selectedItemId, zone);
+    }
+
+    function attemptPlaceItem(itemId, targetZone) {
+      const idx = appState.unplaced.findIndex(i => i.id === itemId);
+      if (idx === -1) return;
+      const item = appState.unplaced[idx];
+
+      if (item.zone === targetZone) {
+        appState.unplaced.splice(idx, 1);
+        appState.placed[targetZone].push(item);
+        appState.selectedItemId = null;
+        appState.draggingItemId = null;
+
+        playTone('snap');
+        renderOutsideTray();
+        renderPlacedSvgItems();
+        updateHeaderCounters();
+
+        if (appState.unplaced.length === 0) {
+          setStatus(
+            'All 20 Placed!',
+            'Awesome! Every item is inside the Sample Space. Now type your probability answers in Step 2!',
+            'success'
+          );
+          focusQuizInput();
+        } else {
+          setStatus('Correct Placement!', `Nice! "${item.name}" snapped into ${formatZoneName(targetZone)}. (${appState.unplaced.length} left)`, 'success');
+        }
+      } else {
+        playTone('error');
+        const wrapper = document.getElementById('vennSvgWrapper');
+        wrapper.classList.remove('shake-error');
+        void wrapper.offsetWidth;
+        wrapper.classList.add('shake-error');
+
+        setStatus(
+          'Try Again!',
+          `"${item.name}" does not belong in ${formatZoneName(targetZone)}. ${item.hint}`,
+          'error'
+        );
+      }
+    }
+
+    function formatZoneName(z) {
+      return {
+        onlyA: 'Only A',
+        both: 'Both (A ∩ B)',
+        onlyB: 'Only B',
+        neither: 'Neither'
+      }[z];
+    }
+
+    /*************************************************************************
+     * 8. RENDER PLACED ITEMS & SHADED REGIONS INSIDE SVG
+     *************************************************************************/
+    function renderPlacedSvgItems() {
+      const layer = document.getElementById('placedItemsSvgLayer');
+      layer.innerHTML = '';
+
+      ['onlyA', 'both', 'onlyB', 'neither'].forEach(zoneKey => {
+        const items = appState.placed[zoneKey];
+        const slots = REGION_SLOTS[zoneKey];
+
+        items.forEach((item, index) => {
+          const pos = slots[index] || { x: 450, y: 285 };
+          const fo = document.createElementNS('http://www.w3.org/2000/svg', 'foreignObject');
+          fo.setAttribute('x', pos.x - 36);
+          fo.setAttribute('y', pos.y - 34);
+          fo.setAttribute('width', '72');
+          fo.setAttribute('height', '68');
+
+          fo.innerHTML = `
+            <div xmlns="http://www.w3.org/1999/xhtml"
+              class="placed-node w-full h-full rounded-xl bg-white/95 border-2 border-slate-900 shadow-sm flex flex-col items-center justify-center p-0.5">
+              <div class="w-9 h-9">${item.svg()}</div>
+              <span class="text-[9px] font-extrabold text-slate-950 truncate w-full text-center leading-tight">${item.name}</span>
+            </div>
+          `;
+          layer.appendChild(fo);
+        });
+      });
+    }
+
+    function updateRegionVisuals() {
+      const activeOp = DIAGRAM_TYPES[appState.currentQuestionIdx];
+      const shouldShade = appState.showShadedHint || appState.solvedKeys.has(activeOp.key);
+      const shadedSet = new Set(shouldShade ? activeOp.regions : []);
+
+      const baseColors = {
+        onlyA: '#ffffff',
+        both: '#f1f5f9',
+        onlyB: '#ffffff',
+        neither: '#f8fafc'
+      };
+
+      const shadeColors = {
+        onlyA: '#bfdbfe',
+        both: '#c7d2fe',
+        onlyB: '#e9d5ff',
+        neither: '#cbd5e1'
+      };
+
+      ['onlyA', 'both', 'onlyB', 'neither'].forEach(z => {
+        const el = document.getElementById(`regionFill-${z}`);
+        if (appState.hoveredZone === z) {
+          el.setAttribute('fill', '#fde68a');
+        } else if (shadedSet.has(z)) {
+          el.setAttribute('fill', shadeColors[z]);
+        } else {
+          el.setAttribute('fill', baseColors[z]);
+        }
+      });
+    }
+
+    /*************************************************************************
+     * 9. STEP 2: TYPE-IN PROBABILITY QUIZ FOR ALL 6 VENN DIAGRAM TYPES
+     *************************************************************************/
+    function renderQuizPills() {
+      const container = document.getElementById('quizTypePills');
+      container.innerHTML = '';
+
+      DIAGRAM_TYPES.forEach((op, idx) => {
+        const isCurrent = idx === appState.currentQuestionIdx;
+        const isSolved = appState.solvedKeys.has(op.key);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `px-2 py-1.5 rounded-lg text-[11px] font-extrabold border text-left transition flex items-center justify-between ${
+          isCurrent
+            ? 'bg-slate-900 text-white border-slate-950 shadow'
+            : isSolved
+            ? 'bg-emerald-50 text-emerald-900 border-emerald-400 hover:bg-emerald-100'
+            : 'bg-slate-100 text-slate-800 border-slate-300 hover:bg-slate-200'
+        }`;
+        btn.onclick = () => {
+          appState.currentQuestionIdx = idx;
+          appState.showShadedHint = false;
+          document.getElementById('probabilityInput').value = '';
+          document.getElementById('quizFeedbackCard').classList.add('hidden');
+          renderQuizPills();
+          renderActiveQuestion();
+          updateRegionVisuals();
+        };
+
+        btn.innerHTML = `
+          <span class="truncate">${op.pillLabel}</span>
+          <span>${isSolved ? '✓' : ''}</span>
+        `;
+        container.appendChild(btn);
+      });
+    }
+
+    function renderActiveQuestion() {
+      const deck = DECKS[appState.deckId];
+      const op = DIAGRAM_TYPES[appState.currentQuestionIdx];
+      const isSolved = appState.solvedKeys.has(op.key);
+
+      document.getElementById('quizTypeTitleBadge').textContent = op.fullTitle;
+      document.getElementById('quizPromptQuestion').textContent = op.buildPrompt(deck);
+
+      const solvedBadge = document.getElementById('quizSolvedIndicator');
+      if (isSolved) {
+        solvedBadge.textContent = '✓ Solved';
+        solvedBadge.className = 'text-xs font-extrabold text-emerald-700';
+      } else {
+        solvedBadge.textContent = 'Type Fraction (e.g., 4/20)';
+        solvedBadge.className = 'text-xs font-bold text-slate-500';
+      }
+
+      updateRegionVisuals();
+    }
+
+    function unlockQuizEarly() {
+      setStatus('Quiz Active', 'Type your fraction out of 20 (e.g., 4/20) in the Probability Challenge box!');
+      focusQuizInput();
+    }
+
+    function focusQuizInput() {
+      const inp = document.getElementById('probabilityInput');
+      if (inp) inp.focus();
+    }
+
+    function toggleRegionShadeHint() {
+      appState.showShadedHint = !appState.showShadedHint;
+      updateRegionVisuals();
+    }
+
+    function navigateQuestion(delta) {
+      appState.currentQuestionIdx =
+        (appState.currentQuestionIdx + delta + DIAGRAM_TYPES.length) % DIAGRAM_TYPES.length;
+      appState.showShadedHint = false;
+      document.getElementById('probabilityInput').value = '';
+      document.getElementById('quizFeedbackCard').classList.add('hidden');
+      renderQuizPills();
+      renderActiveQuestion();
+    }
+
+    function randomQuestion() {
+      let next = Math.floor(Math.random() * DIAGRAM_TYPES.length);
+      if (next === appState.currentQuestionIdx) {
+        next = (next + 1) % DIAGRAM_TYPES.length;
+      }
+      appState.currentQuestionIdx = next;
+      appState.showShadedHint = false;
+      document.getElementById('probabilityInput').value = '';
+      document.getElementById('quizFeedbackCard').classList.add('hidden');
+      renderQuizPills();
+      renderActiveQuestion();
+    }
+
+    /**
+     * Parses student typed probability input:
+     * Accepts "4/20", simplified fractions like "1/5", decimals like "0.2" or ".20", and percentages like "20%".
+     */
+    function parseProbabilityInput(rawStr) {
+      const clean = rawStr.trim().replace(/\s+/g, '');
+      if (!clean) return null;
+
+      if (clean.includes('/')) {
+        const parts = clean.split('/');
+        if (parts.length !== 2) return null;
+        const num = Number(parts[0]);
+        const den = Number(parts[1]);
+        if (!Number.isFinite(num) || !Number.isFinite(den) || den === 0) return null;
+        return num / den;
+      }
+
+      if (clean.endsWith('%')) {
+        const pct = Number(clean.slice(0, -1));
+        if (!Number.isFinite(pct)) return null;
+        return pct / 100;
+      }
+
+      const val = Number(clean);
+      if (!Number.isFinite(val)) return null;
+      return val;
+    }
+
+    function submitTypedAnswer(event) {
+      event.preventDefault();
+      const inputEl = document.getElementById('probabilityInput');
+      const raw = inputEl.value.trim();
+      const op = DIAGRAM_TYPES[appState.currentQuestionIdx];
+      const expectedValue = op.numerator / 20;
+
+      const parsed = parseProbabilityInput(raw);
+      const card = document.getElementById('quizFeedbackCard');
+      const heading = document.getElementById('quizFeedbackHeading');
+      const detail = document.getElementById('quizFeedbackDetail');
+      const formulaBox = document.getElementById('quizFormulaBox');
+
+      card.classList.remove('hidden');
+
+      if (parsed !== null && Math.abs(parsed - expectedValue) < 0.0001) {
+        // Correct!
+        appState.solvedKeys.add(op.key);
+        appState.showShadedHint = true;
+        playTone('win');
+
+        card.className = 'rounded-2xl border-2 border-emerald-500 bg-emerald-50 p-3.5 text-emerald-950';
+        heading.textContent = `✅ Correct! (${op.numerator}/20)`;
+        detail.textContent = `Great job! Notice the shaded region on the Venn diagram highlights all ${op.numerator} qualifying items out of 20.`;
+        formulaBox.textContent = op.formulaText;
+        formulaBox.classList.remove('hidden');
+
+        updateHeaderCounters();
+        renderQuizPills();
+        renderActiveQuestion();
+        setStatus('Solved!', `${op.fullTitle}: ${op.formulaText}`, 'success');
+      } else {
+        // Incorrect — give targeted coaching hint
+        playTone('error');
+        card.className = 'rounded-2xl border-2 border-rose-400 bg-rose-50 p-3.5 text-rose-950 shake-error';
+        heading.textContent = '❌ Not Quite — Check Your Fraction';
+        detail.textContent = op.misconceptionHint(raw.replace(/\s+/g, ''));
+        formulaBox.classList.add('hidden');
+        inputEl.focus();
+      }
+    }
+
+    /*************************************************************************
+     * 10. MODAL CONTROLS & INITIAL BOOT
+     *************************************************************************/
+    function toggleCompareModal(show) {
+      const modal = document.getElementById('compareModal');
+      if (show) modal.classList.remove('hidden');
+      else modal.classList.add('hidden');
+    }
+
+    function selectDeckFromModal(deckId) {
+      toggleCompareModal(false);
+      switchDeck(deckId);
+    }
+
+    window.onload = function () {
+      switchDeck('animals');
+    };
+  </script>
+</body>
+</html>
